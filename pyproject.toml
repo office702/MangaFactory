@@ -1,0 +1,21 @@
+[project]
+name = "manga-factory"
+version = "0.1.0"
+description = "Clinical teaching game art asset studio: asset bible, per-node CG generation, review and export"
+requires-python = ">=3.11"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.15",
+    "pillow>=11.0",
+    "python-dotenv>=1.0",
+    "celery[redis]>=5.4",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+# Background removal for transparent character/item assets. Heavy (onnxruntime + model download),
+# so it is optional; without it a simple flat-background keyer is used.
+matting = ["rembg>=2.0"]
+
+[tool.uv]
+package = false

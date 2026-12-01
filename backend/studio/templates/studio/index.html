@@ -1,0 +1,26 @@
+{% load static %}<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>画面工坊 · manga-factory</title>
+  <link rel="stylesheet" href="{% static 'studio/app.css' %}?v={{ asset_version }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">画面工坊 <span class="muted">manga-factory</span></div>
+    <nav id="nav">
+      <a href="#/overview" data-view="overview">总览</a>
+      <a href="#/cases" data-view="cases">病例与节点</a>
+      <a href="#/assets" data-view="assets">资产圣经</a>
+      <a href="#/library" data-view="library">素材库</a>
+      <a href="#/tasks" data-view="tasks">生成任务 <span id="active-badge" class="badge" hidden></span></a>
+      <a href="#/settings" data-view="settings">设置</a>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <div id="modal" class="modal" hidden><div class="modal-box" id="modal-box"></div></div>
+  <div id="toasts"></div>
+  <script src="{% static 'studio/app.js' %}?v={{ asset_version }}"></script>
+</body>
+</html>

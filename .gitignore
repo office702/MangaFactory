@@ -1,0 +1,11 @@
+upstream/
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/data/
+backend/media/
+export/
+*.log
+.DS_Store
+Thumbs.db
