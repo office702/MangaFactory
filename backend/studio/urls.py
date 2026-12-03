@@ -17,6 +17,7 @@ router.register("batches", views.GenerationBatchViewSet, basename="batch")
 
 urlpatterns = [
     path("providers/", views.providers),
+    path("meta/", views.meta),
     path("overview/", views.overview),
     path("batches/<int:pk>/events/", views.batch_events),
     path("", include(router.urls)),

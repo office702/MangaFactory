@@ -70,6 +70,13 @@ class MockProvider(ImageProvider):
         time.sleep(self.delay)
         self._maybe_fail(params)
         params = params or {}
+        if params.get("_subject"):
+            from .mock_art import draw_subject
+
+            img = draw_subject(params["_subject"], width, height, params.get("studio_background"))
+            if not params.get("studio_background"):
+                self._badge(img, "MOCK 占位")
+            return ImageResult(data=to_bytes(img, "PNG"), meta={"provider": self.name, "seed": seed})
         rnd = random.Random(seed if seed is not None else prompt)
         studio_bg = params.get("studio_background")  # "gray" | "white" for transparent assets
         if studio_bg:
@@ -107,7 +114,24 @@ class MockProvider(ImageProvider):
     def edit_image(self, base, prompt, references, *, regions=None, seed=None, params=None):
         time.sleep(self.delay)
         self._maybe_fail(params)
+        params = params or {}
         img = open_image(base.data).convert("RGB")
+        if params.get("_extract"):
+            return ImageResult(data=to_bytes(self._mock_extract(img, params), "PNG"), meta={"provider": self.name, "seed": seed})
+        if params.get("_subject"):  # pose / state variant: draw the variant itself
+            from .mock_art import draw_subject
+
+            img = draw_subject(params["_subject"], img.width, img.height, params.get("studio_background"))
+            if not params.get("studio_background"):
+                self._badge(img, "MOCK 占位")
+            return ImageResult(data=to_bytes(img, "PNG"), meta={"provider": self.name, "seed": seed})
+        if params.get("_collage") and not regions:
+            # Stand-in for "make the collage photographic": soften seams and mark it as mock output.
+            from PIL import ImageEnhance, ImageFilter
+
+            img = ImageEnhance.Contrast(img.filter(ImageFilter.GaussianBlur(0.8))).enhance(1.05)
+            self._badge(img, "MOCK 重绘：接入真实模型后此处为写实照片")
+            return ImageResult(data=to_bytes(img, "PNG"), meta={"provider": self.name, "seed": seed})
         overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
         draw = ImageDraw.Draw(overlay)
         w, h = img.size
@@ -122,7 +146,39 @@ class MockProvider(ImageProvider):
         self._draw_caption(img, "MOCK EDIT", prompt)
         return ImageResult(data=to_bytes(img, "PNG"), meta={"provider": self.name, "seed": seed})
 
+    def _mock_extract(self, img: Image.Image, params: dict) -> Image.Image:
+        """Stand-in for "lift this person / item out of the picture": crop the box onto a studio backdrop.
+
+        A real model redraws the subject whole (legs, hands, hidden torso); the mock can only cut out what is visible.
+        """
+        ex = params["_extract"]
+        box = ex.get("box")
+        if ex.get("asset_type") == "scene" or not box:
+            out = img.copy()
+            self._badge(out, "MOCK：真实模型会去掉人物并补全背景")
+            return out
+        w, h = img.size
+        inset = max(3, w // 300) + 1  # skip the red outline drawn on the source
+        crop = img.crop((int(box["x"] * w) + inset, int(box["y"] * h) + inset,
+                         int((box["x"] + box["w"]) * w) - inset, int((box["y"] + box["h"]) * h) - inset))
+        tw, th = int(params.get("width", 900)), int(params.get("height", 1200))
+        bg = (236, 236, 236) if params.get("studio_background") == "white" else (128, 128, 128)
+        out = Image.new("RGB", (tw, th), bg)
+        scale = min(tw * 0.9 / crop.width, th * 0.86 / crop.height)
+        crop = crop.resize((max(1, int(crop.width * scale)), max(1, int(crop.height * scale))), Image.LANCZOS)
+        out.paste(crop, ((tw - crop.width) // 2, int(th * 0.06)))
+        self._badge(out, "MOCK 提取：真实模型会补全被截断的身体")
+        return out
+
     # --- drawing helpers ---
+    def _badge(self, img: Image.Image, text: str):
+        w, h = img.size
+        draw = ImageDraw.Draw(img)
+        f = font(max(14, w // 60))
+        tw = draw.textlength(text, font=f)
+        draw.rectangle([w - tw - 24, h - f.size - 18, w - 6, h - 6], fill=(0, 0, 0))
+        draw.text((w - tw - 15, h - f.size - 13), text, font=f, fill=(255, 220, 90))
+
     def _draw_refs(self, img: Image.Image, refs: list[RefImage]):
         if not refs:
             return
@@ -149,9 +205,9 @@ class MockProvider(ImageProvider):
         w, h = img.size
         draw = ImageDraw.Draw(img)
         fs = max(14, min(22, w // 70))
-        lines = [title] + _wrap(prompt, max(20, int(w / (fs * 1.05))))[:14]
+        lines = [title] + _wrap(prompt, max(20, int(w / (fs * 1.05))))[:5]
         box_h = int(len(lines) * fs * 1.35) + 16
-        top = int(h * 0.42) - box_h // 2
+        top = 10
         left = int(w * 0.18)
         right = int(w * 0.82)
         draw.rectangle([left, top, right, top + box_h], fill=(0, 0, 0))

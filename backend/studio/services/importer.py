@@ -85,6 +85,12 @@ def import_case(game_dir: Path, case_code: str, topic_type: TopicType | None = N
     if case.layout is None and layout:
         case.layout = layout
         case.save(update_fields=["layout"])
+    if not case.casting:
+        from ..seed_data import DEFAULT_CASTING
+
+        case.casting = dict(DEFAULT_CASTING)
+        case.kit = list(case.topic_type.kit) if case.topic_type else []
+        case.save(update_fields=["casting", "kit"])
 
     shots: dict[str, dict] = {}
     order = {"n": 0}

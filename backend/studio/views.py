@@ -26,7 +26,10 @@ from .serializers import (
 from .services import locking, prompt_builder, runner
 from .services.exporter import export_case
 from .services.images import make_thumbnail, open_image, safe_stem, save_image_field, sha256_bytes, suffix_of
+from .services.cardimport import import_case_card
+from .services.compose import CAMERA_PRESETS, compose_shot
 from .services.importer import import_case, import_game_images
+from . import seed_data
 from .services.planner import plan_shot
 from .services.resolver import visible_assets
 
@@ -72,7 +75,9 @@ class LibraryImageViewSet(viewsets.ModelViewSet):
         if p.get("q"):
             qs = qs.filter(Q(title__icontains=p["q"]) | Q(notes__icontains=p["q"]) | Q(node_name__icontains=p["q"]))
         if p.get("tag"):
-            qs = qs.filter(tags__icontains=p["tag"])
+            # JSON is stored ASCII-escaped in SQLite, so match tags in Python (library sizes are small).
+            ids = [i.id for i in qs.only("id", "tags") if p["tag"] in (i.tags or [])]
+            qs = qs.filter(id__in=ids)
         return qs
 
     def create(self, request, *args, **kwargs):
@@ -175,6 +180,29 @@ class AssetViewSet(viewsets.ModelViewSet):
         )
         return Response(GenerationBatchSerializer(batch).data, status=status.HTTP_202_ACCEPTED)
 
+    @action(detail=True, methods=["post"])
+    def extract(self, request, pk=None):
+        """From an existing generated picture: ask the model to lift the boxed person / item out as this asset."""
+        asset = self.get_object()
+        lib = LibraryImage.objects.filter(pk=request.data.get("library_image_id")).first()
+        if lib is None:
+            raise ValidationError({"library_image_id": "素材不存在"})
+        batch = runner.start_extraction(
+            asset, lib, box=request.data.get("box"), note=request.data.get("note") or "",
+            n=_int(request.data.get("n"), 2), provider=request.data.get("provider") or None,
+            prompt_override=request.data.get("prompt") or "",
+        )
+        return Response(GenerationBatchSerializer(batch).data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["post"], url_path="extract-preview")
+    def extract_preview(self, request, pk=None):
+        asset = self.get_object()
+        lib = LibraryImage.objects.filter(pk=request.data.get("library_image_id")).first()
+        if lib is None:
+            raise ValidationError({"library_image_id": "素材不存在"})
+        built = prompt_builder.build_extract_prompt(asset, lib, runner._clean_box(request.data.get("box")), request.data.get("note") or "")
+        return Response({"prompt": built.prompt})
+
     @action(detail=True, methods=["post"], url_path="lock-from-library")
     def lock_from_library(self, request, pk=None):
         asset = self.get_object()
@@ -241,6 +269,42 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Updat
             stats["library"] = import_game_images(game, code)
         return Response({"case": CaseSerializer(case).data, "stats": stats})
 
+    def perform_update(self, serializer):
+        before = dict(serializer.instance.casting or {})
+        case = serializer.save()
+        if (case.casting or {}) != before:
+            for shot in case.shots.all():
+                plan_shot(shot, max_refs=_max_refs())
+                if shot.draft_image:
+                    compose_shot(shot, relayout=True)
+
+    @action(detail=True, methods=["get"])
+    def card(self, request, pk=None):
+        return Response(self.get_object().card or {})
+
+    @action(detail=False, methods=["post"], url_path="import-card")
+    def import_card(self, request):
+        card = request.data.get("card") if isinstance(request.data, dict) and "card" in request.data else request.data
+        upload = request.FILES.get("file") if hasattr(request, "FILES") else None
+        if upload:
+            card = json.loads(upload.read().decode("utf-8"))
+        if not isinstance(card, dict):
+            raise ValidationError({"card": "请提供病例卡 JSON"})
+        case, stats = import_case_card(card)
+        if request.query_params.get("game_images") == "1":
+            stats["library"] = import_game_images(Path(settings.HEALTHCAREGAME_DIR), case.code)
+        return Response({"case": CaseSerializer(case).data, "stats": stats})
+
+    @action(detail=True, methods=["post"], url_path="compose-all")
+    def compose_all(self, request, pk=None):
+        case = self.get_object()
+        n = 0
+        for shot in case.shots.all():
+            plan_shot(shot, max_refs=_max_refs())
+            compose_shot(shot, relayout=bool(request.data.get("relayout", True)))
+            n += 1
+        return Response({"composed": n})
+
     @action(detail=True, methods=["post"], url_path="plan-all")
     def plan_all(self, request, pk=None):
         case = self.get_object()
@@ -292,6 +356,16 @@ class NodeShotViewSet(viewsets.ModelViewSet):
         shot = serializer.save()
         if "spec" in self.request.data:
             plan_shot(shot, reset=False, max_refs=_max_refs())
+            if shot.draft_image:
+                compose_shot(shot, relayout=True)
+        elif "layout" in self.request.data:
+            compose_shot(shot, relayout=False)
+
+    @action(detail=True, methods=["post"])
+    def compose(self, request, pk=None):
+        shot = plan_shot(self.get_object(), max_refs=_max_refs())
+        shot = compose_shot(shot, relayout=bool(request.data.get("relayout")))
+        return Response(NodeShotSerializer(shot).data)
 
     @action(detail=True, methods=["post"])
     def plan(self, request, pk=None):
@@ -311,7 +385,7 @@ class NodeShotViewSet(viewsets.ModelViewSet):
         shot = self.get_object()
         batch = runner.start_cg_generation(
             shot, n=_int(request.data.get("n")), provider=request.data.get("provider") or None,
-            prompt_override=request.data.get("prompt") or "",
+            prompt_override=request.data.get("prompt") or "", mode=request.data.get("mode") or None,
         )
         return Response(GenerationBatchSerializer(batch).data, status=status.HTTP_202_ACCEPTED)
 
@@ -384,6 +458,17 @@ class GenerationBatchViewSet(viewsets.ReadOnlyModelViewSet):
     def list(self, request, *args, **kwargs):
         qs = self.get_queryset()[: _int(request.query_params.get("limit"), 50)]
         return Response(self.get_serializer(qs, many=True).data)
+
+
+@api_view(["GET"])
+def meta(request):
+    """Vocabulary for the UI: roles, poses, camera presets."""
+    return Response({
+        "roles": seed_data.ROLE_LABELS,
+        "role_categories": seed_data.ROLE_CATEGORIES,
+        "poses": {k: v[0] for k, v in seed_data.POSES.items()},
+        "cameras": {k: prompt_builder.CAMERA_TEXT.get(k, k) for k in CAMERA_PRESETS},
+    })
 
 
 @api_view(["GET"])

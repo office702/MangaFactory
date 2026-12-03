@@ -9,6 +9,16 @@ from .images import read_field, save_image_field, suffix_of
 from .postprocess import remove_background
 
 
+def _refresh_plans(asset: Asset):
+    """Shots keep a snapshot of their asset match; re-match the ones that use this asset so statuses stay current."""
+    from .planner import plan_shot
+
+    shots = NodeShot.objects.filter(case=asset.case) if asset.case_id else NodeShot.objects.all()
+    for shot in shots.select_related("case"):
+        if any(r.get("code") == asset.code for r in (shot.reference_plan or [])):
+            plan_shot(shot)
+
+
 def _mark_dependents_stale(asset: Asset):
     """Shots with locked candidates generated from an older version of this asset become stale."""
     for shot in NodeShot.objects.filter(candidates__locked=True).distinct():
@@ -38,6 +48,7 @@ def lock_asset_candidate(candidate: Candidate) -> Asset:
     asset.candidates.exclude(pk=candidate.pk).update(locked=False)
     Candidate.objects.filter(pk=candidate.pk).update(locked=True)
     _mark_dependents_stale(asset)
+    _refresh_plans(asset)
     return asset
 
 
@@ -56,6 +67,7 @@ def lock_asset_from_library(asset: Asset, lib: LibraryImage) -> Asset:
     asset.references.add(lib)
     asset.candidates.update(locked=False)
     _mark_dependents_stale(asset)
+    _refresh_plans(asset)
     return asset
 
 

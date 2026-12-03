@@ -165,8 +165,13 @@ class CaseSerializer(serializers.ModelSerializer):
         model = Case
         fields = [
             "id", "code", "title", "surgery", "topic_type", "topic_type_name", "layout", "notice", "patient_summary",
-            "shot_count", "locked_count", "created_at", "updated_at",
+            "casting", "kit", "reference_prompt", "has_card", "shot_count", "locked_count", "created_at", "updated_at",
         ]
+
+    has_card = serializers.SerializerMethodField()
+
+    def get_has_card(self, o):
+        return bool(o.card)
 
     def get_locked_count(self, o):
         return o.shots.filter(status=NodeShot.Status.LOCKED).count()
@@ -185,10 +190,16 @@ class NodeShotSerializer(serializers.ModelSerializer):
         fields = [
             "id", "case", "case_code", "phase", "node_key", "node_name", "node_order", "scene_key", "question_number",
             "question_text", "description", "target_dir", "game_dir", "mirror", "spec", "reference_plan", "checklist",
-            "prompt", "status", "status_label", "stale", "candidate_count", "locked_candidates", "extra_reference_ids",
-            "created_at", "updated_at",
+            "prompt", "reference_prompt", "mode", "layout", "draft_url", "status", "status_label", "stale", "candidate_count",
+            "locked_candidates", "extra_reference_ids", "created_at", "updated_at",
         ]
         read_only_fields = ["case", "target_dir", "reference_plan", "checklist", "prompt", "status", "stale", "created_at", "updated_at"]
+
+    draft_url = serializers.SerializerMethodField()
+
+    def get_draft_url(self, o):
+        url = _url(o.draft_image)
+        return f"{url}?t={int(o.updated_at.timestamp())}" if url else ""
 
     def get_candidate_count(self, o):
         return o.candidates.filter(status=Candidate.Status.OK).count()

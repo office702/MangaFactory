@@ -29,6 +29,7 @@ def list_providers() -> list[dict]:
             "max_references": caps.max_references,
             "supports_edit": caps.supports_edit,
             "supports_mask": caps.supports_mask,
+            "external": getattr(p, "external", True),
             "default": key == settings.DEFAULT_IMAGE_PROVIDER,
         })
     return out

@@ -47,7 +47,7 @@
   }
 
   const chip = (text, cls = "") => `<span class="chip ${esc(cls)}">${esc(text)}</span>`;
-  const STATUS_LABEL = { ready: "已就绪", unlocked: "未定稿", missing: "缺失", over_limit: "超出参考图上限" };
+  const STATUS_LABEL = { ready: "已就绪", unlocked: "未定稿", missing: "缺失", over_limit: "超出参考图上限", uncast: "未选角" };
   const SCOPE_LABEL = { global: "全局", topic_type: "题目类型", case: "病例" };
   const TYPE_LABEL = { character: "人物立绘", item: "道具", scene: "场景" };
   const ISSUES = [["anatomy", "人体结构"], ["airway", "气道/插管"], ["wound", "伤口/术野"], ["instrument", "器械"], ["text", "文字/数字"], ["layout", "版面"], ["identity", "人物一致性"], ["other", "其他"]];
@@ -136,6 +136,7 @@
   // ---------- cases & shots ----------
   async function loadCommon() {
     if (!S.providers.length) S.providers = await api("providers/");
+    if (!S.meta) S.meta = await api("meta/");
     S.topicTypes = await api("topic-types/");
     S.cases = await api("cases/");
   }
@@ -158,9 +159,10 @@
           <div class="row"><button class="small" data-act="case-needs" data-id="${caseId}">资产需求</button><button class="small" data-act="case-plan" data-id="${caseId}">全部重新规划</button><button class="small primary" data-act="case-export" data-id="${caseId}">导出定稿</button></div>
           ${shotTree(shots, shotId, caseId)}
         </div>
-        <div id="shot-pane">${shotId ? '<div class="panel empty">加载中…</div>' : caseSummary(kase, shots)}</div>
+        <div id="shot-pane"><div class="panel empty">加载中…</div></div>
       </div>`;
     if (shotId) await renderShot(shotId);
+    else await renderCaseSummary(kase, shots);
   }
 
   function importForm() {
@@ -172,7 +174,11 @@
         <label class="field"><span>healthcaregame 目录（留空用 .env）</span><input id="imp-dir" placeholder="E:/Project/healthcaregame"></label>
       </div>
       <p class="muted">读取 <code>anesthesia-game/cases/&lt;id&gt;/case.js</code> 和 <code>cases/&lt;id&gt;/case.json</code>；现有游戏图片导入素材库，实拍照片目录自动跳过。重复导入只会更新，不会删除已有工作。</p>
-      <button class="primary" data-act="do-import">导入</button>`;
+      <button class="primary" data-act="do-import">从游戏导入</button>
+      <h3>导入病例卡（JSON）</h3>
+      <p class="muted">病例卡描述患者、选角、器械包和每个画面的出场人物与器械，格式见 docs/病例卡格式.md。</p>
+      <div class="row"><input type="file" id="card-file" accept=".json,application/json"><label><input type="checkbox" id="card-images" checked> 同时导入游戏现有图片到素材库</label>
+        <button class="primary" data-act="do-import-card">导入病例卡</button></div>`;
   }
 
   function shotTree(shots, selId, caseId) {
@@ -189,12 +195,41 @@
   }
   const shortQ = (t) => (t || "").replace(/[？?。].*$/, "").slice(0, 14);
 
-  function caseSummary(c, shots) {
+  const roleLabel = (r) => (S.meta && S.meta.roles[r]) || r;
+  const poseLabel = (p) => (S.meta && S.meta.poses[p]) || p;
+
+  async function renderCaseSummary(c, shots) {
+    const chars = await api(`assets/?asset_type=character&base_only=1&for_case=${c.id}`);
+    const used = new Set();
+    shots.forEach((s) => ((s.spec && s.spec.characters) || []).forEach((ch) => ch.role && used.add(ch.role)));
+    const roles = Array.from(new Set([...Object.keys(c.casting || {}), ...used]));
     const done = shots.filter((s) => s.status === "locked").length;
-    return `<div class="panel">
+    const actorOpts = (role, current) => {
+      const cats = (S.meta.role_categories || {})[role];
+      const list = chars.filter((a) => !cats || cats.includes(a.category) || a.code === current);
+      return `<option value="">（未选角）</option>` + list.map((a) => `<option value="${esc(a.code)}" ${a.code === current ? "selected" : ""}>${esc(a.name)}${a.scope === "case" ? "（本病例）" : ""}</option>`).join("");
+    };
+    const appearances = (r) => shots.filter((s) => ((s.spec && s.spec.characters) || []).some((ch) => ch.role === r)).length;
+    $("#shot-pane").innerHTML = `<div class="panel stack">
       <h2>${esc(c.code)} · ${esc(c.surgery || c.title)}</h2>
-      <dl class="kv"><dt>题目类型</dt><dd>${esc(c.topic_type_name || "未设置")}</dd><dt>患者</dt><dd>${esc(c.patient_summary)}</dd><dt>画面</dt><dd>${done} / ${shots.length} 已定稿</dd></dl>
-      <p class="muted">在左侧选择一个节点或考题画面开始。建议先点「资产需求」，把高频资产（手术室、患者各状态、医护）定稿后再批量出 CG。</p>
+      <dl class="kv"><dt>题目类型</dt><dd>${esc(c.topic_type_name || "未设置")}</dd><dt>患者</dt><dd>${esc(c.patient_summary)}</dd>
+        <dt>画面</dt><dd>${done} / ${shots.length} 已定稿</dd><dt>病例卡</dt><dd>${c.has_card ? `<a href="#" data-act="case-card" data-id="${c.id}">查看 JSON</a>` : "无（由游戏 case.js 导入）"}</dd></dl>
+      <p class="muted">流程：病例卡 → 选角 → 每个画面自动拼版（场景 + 演员姿态 + 患者状态 + 器械）→ 让 AI 重绘成写实照片 → 审核定稿 → 导出。</p>
+    </div>
+    <div class="panel stack" style="margin-top:12px">
+      <div class="row between"><h3 style="margin:0">选角（每个病例可自定义）</h3><button class="primary small" data-act="casting-save" data-id="${c.id}">保存选角并重新拼版</button></div>
+      <table><thead><tr><th>角色</th><th>演员 / 人物（素材库）</th><th>出场画面数</th></tr></thead><tbody>
+      ${roles.map((r) => `<tr><td>${esc(roleLabel(r))} <span class="muted">${esc(r)}</span></td>
+        <td><select class="cast-sel" data-role="${esc(r)}" style="width:100%">${actorOpts(r, (c.casting || {})[r])}</select></td>
+        <td>${appearances(r)}</td></tr>`).join("")}
+      </tbody></table>
+      <div class="muted">演员是全局资产（目前为临时虚构人物，拿到肖像授权后在「资产圣经」替换锚点即可）；患者和家属是本病例资产。</div>
+    </div>
+    <div class="panel stack" style="margin-top:12px">
+      <h3 style="margin:0">器械包（${(c.kit || []).length} 件）</h3>
+      <div>${(c.kit || []).map((k) => chip(k)).join("")}</div>
+      <details><summary>游戏原通用提示词（对照）</summary><div class="pre">${esc(c.reference_prompt || "")}</div></details>
+      <div class="row"><button data-act="case-compose-all" data-id="${c.id}">全部重新拼版</button></div>
     </div>`;
   }
 
@@ -235,20 +270,31 @@
 
       <div class="panel stack" style="margin-top:12px">
         <h3 style="margin:0">② ③ 资产匹配（参考图顺序）</h3>
-        <table><thead><tr><th>#</th><th>角色</th><th>资产</th><th>层级</th><th>状态</th><th>动作</th><th></th></tr></thead><tbody>
-        ${plan.map((r) => `<tr><td>${r.index ?? "—"}</td><td>${esc({ scene: "场景", character: "人物", item: "道具" }[r.role] || r.role)}</td>
+        <table><thead><tr><th>#</th><th>类型</th><th>资产</th><th>层级</th><th>状态</th><th>姿态 / 动作</th><th></th></tr></thead><tbody>
+        ${plan.map((r) => `<tr><td>${r.index ?? "—"}</td><td>${esc({ scene: "场景", character: "人物", item: "道具" }[r.role] || r.role)}${r.cast_role ? `<div class="muted">${esc(roleLabel(r.cast_role))}</div>` : ""}</td>
           <td>${esc(r.asset_name || r.code)}${r.variant ? ` <span class="muted">@${esc(r.variant)}</span>` : ""}${r.asset_id && !r.exact_variant && r.variant ? ' <span class="muted">（未找到该状态，用主资产）</span>' : ""}</td>
-          <td>${esc(SCOPE_LABEL[r.asset_scope] || "")}</td><td>${chip(STATUS_LABEL[r.status] || r.status, "s-" + r.status)}</td><td>${esc(r.action || "")}</td>
+          <td>${esc(SCOPE_LABEL[r.asset_scope] || "")}</td><td>${chip(STATUS_LABEL[r.status] || r.status, "s-" + r.status)}</td><td>${r.visible === "hands_only" ? "只露双手 " : ""}${r.variant ? `<span class="muted">${esc(poseLabel(r.variant))}</span> ` : ""}${esc(r.action || "")}</td>
           <td>${r.asset_id ? `<a href="#/assets/${r.asset_id}">去处理</a>` : `<a href="#/assets/new/${encodeURIComponent(r.code)}">新建</a>`}</td></tr>`).join("") || '<tr><td colspan="7" class="empty">尚未规划</td></tr>'}
         </tbody></table>
         ${missing.length ? `<div class="muted">有 ${missing.length} 个资产未定稿：仍可生成 CG（缺少的参考图不会带上），但人物和器械一致性无法保证。</div>` : ""}
       </div>
 
       <div class="panel stack" style="margin-top:12px">
-        <h3 style="margin:0">⑤ 合成 CG</h3>
+        <div class="row between"><h3 style="margin:0">⑤-a 拼版草图（场景 + 演员 + 患者 + 器械）</h3>
+          <div class="row"><button class="small" data-act="shot-compose" data-id="${shot.id}" data-relayout="1">自动排版</button><button class="small" data-act="shot-compose" data-id="${shot.id}" data-relayout="0">按布局重新拼版</button></div></div>
+        ${shot.draft_url ? `<img src="${esc(shot.draft_url)}" style="width:100%;border-radius:8px;border:1px solid var(--line)">` : '<div class="empty">还没有拼版草图，点「自动排版」生成</div>'}
+        <details><summary>布局（x = 中心、y = 底边、h = 高度，均为画面比例；可手动调整）</summary>
+          <textarea id="layout-json" class="code" style="min-height:160px">${esc(JSON.stringify(shot.layout || [], null, 1))}</textarea>
+          <button class="small primary" data-act="shot-save-layout" data-id="${shot.id}">保存布局并重新拼版</button></details>
+        ${shot.reference_prompt ? `<details><summary>游戏原提示词（对照）</summary><div class="pre">${esc(shot.reference_prompt)}</div></details>` : ""}
+      </div>
+
+      <div class="panel stack" style="margin-top:12px">
+        <h3 style="margin:0">⑤-b 生成候选</h3>
         <details><summary>提示词预览（${(preview.references || []).length} 张参考图）</summary><div class="pre">${esc(preview.prompt || preview.note || "")}</div></details>
         <label class="field"><span>自定义提示词（留空使用自动组装的提示词）</span><textarea id="cg-prompt" placeholder="可选"></textarea></label>
         <div class="row"><label>张数 <input id="cg-n" type="number" min="1" max="8" value="${(shot.spec && shot.spec.variants) || 2}" style="width:60px"></label>
+          <select id="cg-mode"><option value="collage" ${shot.mode === "collage" ? "selected" : ""}>拼版重绘（推荐）</option><option value="multi_ref" ${shot.mode === "multi_ref" ? "selected" : ""}>多参考图直出</option></select>
           <select id="cg-provider">${providerOptions()}</select>
           <button class="primary" data-act="shot-generate" data-id="${shot.id}">生成候选</button>
           <span class="grow" data-batch-progress="pending-${shot.id}"></span></div>
@@ -573,6 +619,13 @@
       location.hash = `#/cases/${r.case.id}`;
       render();
     },
+    "do-import-card": async () => {
+      const f = $("#card-file").files[0];
+      if (!f) { toast("请选择病例卡 JSON 文件", "bad"); return; }
+      const form = new FormData(); form.append("file", f);
+      const r = await run(() => api(`cases/import-card/?game_images=${$("#card-images").checked ? 1 : 0}`, { method: "POST", form }), "病例卡已导入");
+      closeModal(); location.hash = `#/cases/${r.case.id}`; render();
+    },
     "open-shot": (el) => { location.hash = `#/cases/${el.dataset.case}/shots/${el.dataset.id}`; },
     "case-plan": async (el) => { if (!confirm("按模板重新规划全部画面？已手工修改的规格会被覆盖。")) return; await run(() => api(`cases/${el.dataset.id}/plan-all/`, { method: "POST", body: { reset: true } }), "已重新规划"); render(); },
     "case-export": async (el) => {
@@ -586,6 +639,27 @@
         ${needs.map((n) => `<tr><td>${esc(n.asset_name || n.code)}${n.variant ? ` <span class="muted">@${esc(n.variant)}</span>` : ""}</td><td>${esc(n.role)}</td><td>${esc(SCOPE_LABEL[n.asset_scope] || "")}</td><td>${chip(STATUS_LABEL[n.status] || n.status, "s-" + n.status)}</td><td>${n.shots}</td>
           <td>${n.asset_id ? `<a href="#/assets/${n.asset_id}" data-act="close-modal">去处理</a>` : `<a href="#/assets/new/${encodeURIComponent(n.code)}" data-act="close-modal">新建</a>`}</td></tr>`).join("")}</tbody></table>`);
     },
+    "case-card": async (el) => {
+      const card = await api(`cases/${el.dataset.id}/card/`);
+      openModal(`<h2>病例卡 JSON</h2><p class="muted">格式说明见 docs/病例卡格式.md；修改后可在「导入」中重新导入。</p><textarea class="code" style="min-height:70vh">${esc(JSON.stringify(card, null, 2))}</textarea>`);
+    },
+    "casting-save": async (el) => {
+      const casting = {};
+      document.querySelectorAll(".cast-sel").forEach((sel) => { if (sel.value) casting[sel.dataset.role] = sel.value; });
+      await run(() => api(`cases/${el.dataset.id}/`, { method: "PATCH", body: { casting } }), "选角已保存，相关画面已重新匹配和拼版");
+      render();
+    },
+    "case-compose-all": async (el) => { await run(() => api(`cases/${el.dataset.id}/compose-all/`, { method: "POST", body: { relayout: true } }), "已重新拼版全部画面"); },
+    "shot-compose": async (el) => {
+      await run(() => api(`shots/${el.dataset.id}/compose/`, { method: "POST", body: { relayout: el.dataset.relayout === "1" } }), "已拼版");
+      renderShot(el.dataset.id);
+    },
+    "shot-save-layout": async (el) => {
+      let layout;
+      try { layout = JSON.parse($("#layout-json").value); } catch (e) { toast("JSON 格式错误：" + e.message, "bad"); return; }
+      await run(() => api(`shots/${el.dataset.id}/`, { method: "PATCH", body: { layout } }), "已按布局重新拼版");
+      renderShot(el.dataset.id);
+    },
     "shot-plan": async (el) => { await run(() => api(`shots/${el.dataset.id}/plan/`, { method: "POST", body: { reset: el.dataset.reset === "1" } }), "已规划"); renderShot(el.dataset.id); },
     "shot-save-spec": async (el) => {
       let spec;
@@ -595,7 +669,7 @@
     },
     "shot-generate": async (el) => {
       const id = el.dataset.id;
-      const b = await run(() => api(`shots/${id}/generate/`, { method: "POST", body: { n: +$("#cg-n").value, provider: $("#cg-provider").value, prompt: $("#cg-prompt").value } }));
+      const b = await run(() => api(`shots/${id}/generate/`, { method: "POST", body: { n: +$("#cg-n").value, provider: $("#cg-provider").value, prompt: $("#cg-prompt").value, mode: $("#cg-mode").value } }));
       const slot = $(`[data-batch-progress="pending-${id}"]`);
       if (slot) { slot.dataset.batchProgress = b.id; slot.innerHTML = batchProgress(b); }
       watchBatch(b, () => { if (S.cache.shot && String(S.cache.shot.id) === String(id)) renderShot(id); });

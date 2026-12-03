@@ -88,20 +88,75 @@ def start_asset_generation(asset: Asset, n=2, provider=None, prompt_override: st
         kind = GenerationBatch.Kind.ASSET
     if prompt_override.strip():
         built.prompt = prompt_override.strip()
-    return _make_batch(kind, built, n=n, provider_name=provider, asset=asset, extra_params={"_label": asset.name})
+    return _make_batch(kind, built, n=n, provider_name=provider, asset=asset,
+                       extra_params={"_label": asset.name, "_subject": prompt_builder.subject_hint(asset)})
 
 
-def start_cg_generation(shot: NodeShot, n=None, provider=None, prompt_override: str = "") -> GenerationBatch:
+def _boxed_copy(lib: LibraryImage, box: dict | None) -> str:
+    """Source picture with the target outlined in red (the prompt refers to "the red box")."""
+    from PIL import ImageDraw
+
+    from .images import open_image
+
+    img = open_image(Path(lib.image.path).read_bytes()).convert("RGB")
+    if box:
+        w, h = img.size
+        lw = max(3, w // 300)
+        rect = [int(box["x"] * w), int(box["y"] * h), int((box["x"] + box["w"]) * w), int((box["y"] + box["h"]) * h)]
+        ImageDraw.Draw(img).rectangle(rect, outline=(230, 20, 20), width=lw)
+    out_dir = Path(settings.MEDIA_ROOT) / "extract"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"lib{lib.id}-{int(time.time() * 1000)}.png"
+    img.save(path)
+    return str(path)
+
+
+def _clean_box(box) -> dict | None:
+    if not box:
+        return None
+    try:
+        x, y, w, h = (float(box[k]) for k in ("x", "y", "w", "h"))
+    except (KeyError, TypeError, ValueError):
+        raise ValidationError({"box": "框选区域格式错误"})
+    x, y = min(max(x, 0.0), 1.0), min(max(y, 0.0), 1.0)
+    w, h = min(max(w, 0.0), 1.0 - x), min(max(h, 0.0), 1.0 - y)
+    if w < 0.02 or h < 0.02:
+        raise ValidationError({"box": "框选区域太小"})
+    return {"x": round(x, 4), "y": round(y, 4), "w": round(w, 4), "h": round(h, 4)}
+
+
+def start_extraction(asset: Asset, lib: LibraryImage, box=None, note: str = "", n=2, provider=None, prompt_override: str = "") -> GenerationBatch:
+    """Lift a person / item out of an existing generated picture into this asset (completing hidden parts)."""
+    box = _clean_box(box)
+    built = prompt_builder.build_extract_prompt(asset, lib, box, note)
+    if prompt_override.strip():
+        built.prompt = prompt_override.strip()
+    # The model sees the outlined copy; the record keeps pointing at the library image for privacy checks.
+    built.references[0]["path"] = _boxed_copy(lib, box) if box else lib.image.path
+    return _make_batch(
+        GenerationBatch.Kind.EXTRACT, built, n=n, provider_name=provider, asset=asset,
+        extra_params={"_label": f"{asset.name} ← {lib.title}", "source_library_id": lib.id, "box": box},
+    )
+
+
+def start_cg_generation(shot: NodeShot, n=None, provider=None, prompt_override: str = "", mode: str | None = None) -> GenerationBatch:
     if not shot.spec:
         raise ValidationError("请先规划该画面（步骤 ①②④）")
-    missing = [r["code"] + (f"@{r['variant']}" if r["variant"] else "") for r in shot.reference_plan if r["status"] in ("missing", "unlocked")]
-    built = prompt_builder.build_cg_prompt(shot)
+    missing = [r["code"] + (f"@{r['variant']}" if r["variant"] else "") for r in shot.reference_plan if r["status"] in ("missing", "unlocked", "uncast")]
+    mode = mode or shot.mode
+    if mode == NodeShot.Mode.COLLAGE:
+        from .compose import compose_shot
+
+        compose_shot(shot)  # re-render with the current layout and anchors
+        built = prompt_builder.build_collage_prompt(shot, shot.draft_image.path)
+    else:
+        built = prompt_builder.build_cg_prompt(shot)
     if prompt_override.strip():
         built.prompt = prompt_override.strip()
     n = n or shot.spec.get("variants", 2)
     return _make_batch(
         GenerationBatch.Kind.CG, built, n=n, provider_name=provider, shot=shot,
-        extra_params={"_label": str(shot), "missing_assets": missing},
+        extra_params={"_label": str(shot), "missing_assets": missing, "mode": mode},
     )
 
 

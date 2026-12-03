@@ -125,11 +125,11 @@ class SeedAndImportTests(StudioTestBase):
 
 class ResolverPlannerTests(StudioTestBase):
     def test_case_asset_shadows_global_and_variant_falls_back(self):
-        override = Asset.objects.create(code="anes_doctor", name="本例麻醉医生（女）", asset_type="character",
+        override = Asset.objects.create(code="actor_zhang_wei", name="本例麻醉医生（女）", asset_type="character",
                                         scope="case", case=self.case)
-        self.assertEqual(resolve("anes_doctor", "", self.case).asset, override)
-        self.assertEqual(resolve("anes_doctor", "", None).asset.scope, "global")
-        r = resolve("surgeon_main", "smiling", self.case)
+        self.assertEqual(resolve("actor_zhang_wei", "", self.case).asset, override)
+        self.assertEqual(resolve("actor_zhang_wei", "", None).asset.scope, "global")
+        r = resolve("actor_wang_jian", "smiling", self.case)
         self.assertTrue(r.found)
         self.assertFalse(r.exact_variant)
 
@@ -137,10 +137,11 @@ class ResolverPlannerTests(StudioTestBase):
         shot = self.shock_question()
         codes = [(r["code"], r["variant"]) for r in shot.reference_plan]
         self.assertEqual(codes[0], ("or_standard", "in_surgery"))
-        self.assertIn(("patient", "or_intubated"), codes)
+        self.assertIn(("patient", "or_draped"), codes)
+        self.assertIn(("actor_wang_jian", "operating"), codes)  # role surgeon_main via default casting
         self.assertIn(("field_open_ruq", "oozing"), codes)
-        self.assertIn(("blood_gas_analyzer", ""), codes)  # from the 血气 keyword rule
-        self.assertTrue(any("口角" in c for c in shot.checklist))
+        self.assertIn(("blood_gas_syringe", ""), codes)  # from the 血气 keyword rule
+        self.assertTrue(any("右上腹" in c for c in shot.checklist))
         self.assertTrue(all(r["index"] is None for r in shot.reference_plan))  # nothing locked yet
 
     def test_locked_assets_get_reference_numbers_and_prompt(self):
@@ -212,6 +213,67 @@ class GenerationTests(StudioTestBase):
             runner.start_asset_generation(asset, provider="mock")  # local provider is fine
         finally:
             registry._FACTORIES.pop("external-test")
+
+    def test_extract_character_from_existing_picture(self):
+        import_game_images(self.game, "demo-case")
+        lib = LibraryImage.objects.filter(kind="example_cg").first()
+        actor = Asset.objects.get(code="actor_zhang_wei", variant_label="operating")
+        box = {"x": 0.2, "y": 0.1, "w": 0.4, "h": 0.8}
+        res = self.client.post(f"/api/assets/{actor.id}/extract/", {"library_image_id": lib.id, "box": box, "note": "左侧麻醉医生", "n": 1}, content_type="application/json")
+        self.assertEqual(res.status_code, 202, res.content)
+        batch = GenerationBatch.objects.get(pk=res.json()["id"])
+        self.assertEqual((batch.kind, batch.status), ("extract", "done"))
+        self.assertIn("左侧麻醉医生", batch.prompt)
+        self.assertIn("补全", batch.prompt)
+        self.assertEqual(batch.references[0]["kind"], "library")
+        cand = batch.candidates.get()
+        self.assertEqual((cand.asset_id, cand.width, cand.height), (actor.id, 900, 1200))
+        # tiny boxes are rejected
+        res = self.client.post(f"/api/assets/{actor.id}/extract/", {"library_image_id": lib.id, "box": {"x": 0, "y": 0, "w": 0.001, "h": 0.5}}, content_type="application/json")
+        self.assertEqual(res.status_code, 400)
+
+    def test_extract_refuses_unreviewed_source_for_external_provider(self):
+        class External(MockProvider):
+            name = "external-test"
+            external = True
+
+        registry._FACTORIES["external-test"] = External
+        try:
+            lib = LibraryImage(title="实拍", sha256="y" * 64, privacy_status=LibraryImage.Privacy.NEEDS_REVIEW)
+            lib.image.save("real.png", ContentFile(png_bytes()), save=False)
+            lib.save()
+            asset = Asset.objects.get(code="hemostat")
+            with self.assertRaises(ValidationError):
+                runner.start_extraction(asset, lib, provider="external-test")
+        finally:
+            registry._FACTORIES.pop("external-test")
+
+    def test_import_asset_anchors_from_inbox(self):
+        from django.core.management import call_command
+
+        inbox = Path(tempfile.mkdtemp(prefix="mf-inbox-"))
+        try:
+            (inbox / "hemostat.png").write_bytes(png_bytes((250, 250, 250)))
+            cut = Image.new("RGBA", (40, 60), (0, 0, 0, 0))
+            cut.paste((30, 90, 160, 255), (10, 10, 30, 55))
+            buf = io.BytesIO()
+            cut.save(buf, "PNG")
+            (inbox / "patient@or_intubated.png").write_bytes(buf.getvalue())
+            (inbox / "patient@or_intubated.txt").write_text("来源：q07 画面；提示词：……", encoding="utf-8")
+            (inbox / "no_such_asset.png").write_bytes(png_bytes())
+            out = io.StringIO()
+            call_command("import_asset_anchors", str(inbox), case="demo-case", move=True, stdout=out)
+            self.assertIn("已导入并定稿 2 个，找不到资产 1 个", out.getvalue())
+            hemo = Asset.objects.get(code="hemostat", variant_label="")
+            self.assertEqual((hemo.status, hemo.version), ("locked", 1))
+            pat = Asset.objects.get(code="patient", variant_label="or_intubated", case=self.case)
+            self.assertEqual(pat.status, "locked")
+            alpha = Image.open(pat.anchor_transparent.path).getchannel("A")
+            self.assertEqual(alpha.getpixel((0, 0)), 0)  # delivered transparency is kept, not re-keyed
+            self.assertIn("q07", pat.references.get().notes)
+            self.assertTrue((inbox / "_imported" / "hemostat.png").exists())
+        finally:
+            shutil.rmtree(inbox, ignore_errors=True)
 
     def test_cg_region_edit_lock_stale_and_export(self):
         or_room = Asset.objects.get(code="or_standard", variant_label="")
@@ -301,3 +363,95 @@ class ApiTests(StudioTestBase):
         self.assertIn(api.get("/api/overview/").status_code, (401, 403))
         api.credentials(HTTP_AUTHORIZATION="Bearer secret")
         self.assertEqual(api.get("/api/overview/").status_code, 200)
+
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+@override_settings(MEDIA_ROOT=TMP_MEDIA, TASK_RUNNER="sync", GENERATION_MAX_RETRIES=1, API_TOKEN="")
+class CaseCardTests(TestCase):
+    def setUp(self):
+        from studio.services.cardimport import import_case_card, load_card
+
+        seed_defaults()
+        self.card = load_card(REPO / "cases" / "lmx-liver" / "case-card.json")
+        self.case, self.stats = import_case_card(self.card)
+
+    def shot(self, number):
+        return self.case.shots.get(question_number=number)
+
+    def test_card_import_builds_all_shots_patient_states_and_family(self):
+        self.assertEqual(self.case.shots.count(), 24)
+        self.assertEqual(self.stats["shots_not_in_card"], [])
+        states = set(Asset.objects.filter(case=self.case, code="patient").exclude(variant_label="").values_list("variant_label", flat=True))
+        self.assertEqual(states, {"ward_awake", "or_awake", "or_monitored", "or_induction", "or_intubated", "or_draped", "icu_intubated"})
+        self.assertTrue(Asset.objects.filter(case=self.case, code="family_wife", variant_label="standing").exists())
+        self.assertIn("cell_saver", self.case.kit)
+        q5 = self.shot(5)
+        self.assertEqual(q5.spec["camera"], "or_wide_door")  # own camera
+        self.assertEqual(q5.spec["location"], "or_standard")  # inherited from node
+        self.assertIn("三方核查", q5.target_dir)
+        self.assertTrue(q5.reference_prompt.startswith("从手术室门口"))
+
+    def test_casting_resolves_roles_to_actor_poses_and_can_be_changed(self):
+        q1 = self.shot(1)
+        rows = {r["cast_role"]: r for r in q1.reference_plan if r["role"] == "character"}
+        self.assertEqual((rows["anesthesiologist"]["code"], rows["anesthesiologist"]["variant"]), ("actor_zhang_wei", "seated"))
+        self.assertTrue(rows["anesthesiologist"]["exact_variant"])
+        self.assertEqual(rows["family"]["code"], "family_wife")
+        # swap the anesthesiologist and drop the family member
+        api = APIClient()
+        casting = {**self.case.casting, "anesthesiologist": "actor_zhao_min"}
+        casting.pop("family")
+        r = api.patch(f"/api/cases/{self.case.id}/", {"casting": casting}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        q1.refresh_from_db()
+        rows = {r["cast_role"]: r for r in q1.reference_plan if r["role"] == "character"}
+        self.assertEqual(rows["anesthesiologist"]["code"], "actor_zhao_min")
+        self.assertEqual(rows["family"]["status"], "uncast")
+
+    def test_mock_actor_sprite_is_transparent_and_collage_uses_it(self):
+        from studio.services.compose import compose_shot
+
+        room = Asset.objects.get(code="or_standard", variant_label="", scope="global")
+        batch = runner.start_asset_generation(room, n=1)
+        locking.lock_asset_candidate(batch.candidates.get())
+        for code, variant in [("or_standard", "in_surgery"), ("actor_wang_jian", ""), ("actor_wang_jian", "operating")]:
+            a = Asset.objects.get(code=code, variant_label=variant, scope="global")
+            locking.lock_asset_candidate(runner.start_asset_generation(a, n=1).candidates.get())
+        sprite = Image.open(Asset.objects.get(code="actor_wang_jian", variant_label="operating").anchor_transparent.path)
+        self.assertEqual(sprite.mode, "RGBA")
+        self.assertEqual(sprite.getpixel((3, 3))[3], 0)
+        shot = plan_shot(self.shot(11))
+        shot = compose_shot(shot, relayout=True)
+        self.assertEqual([e["ref"] for e in shot.layout if e["kind"] == "asset"], ["role:surgeon_main"])
+        self.assertEqual(Image.open(shot.draft_image.path).size, (1672, 941))
+        batch = runner.start_cg_generation(shot, n=1)
+        batch.refresh_from_db()
+        self.assertEqual(batch.status, "done")
+        self.assertEqual((batch.references[0]["role"], batch.references[0]["kind"]), ("base", "draft"))
+        self.assertIn("拼版草图", batch.prompt)
+        self.assertIn("主刀医生（王建", batch.prompt)
+
+    def test_invalid_card_is_rejected(self):
+        from studio.services.cardimport import import_case_card
+
+        bad = {**self.card, "schema": "x"}
+        with self.assertRaises(ValidationError):
+            import_case_card(bad)
+        dup = json.loads(json.dumps(self.card))
+        dup["nodes"][1]["target_dir"] = dup["nodes"][0]["target_dir"]
+        with self.assertRaises(ValidationError):
+            import_case_card(dup)
+
+    def test_demo_builds_every_draft_with_temp_anchors(self):
+        from studio.services.demo import TEMP_TAG, build_demo
+
+        result = build_demo(REPO / "cases" / "lmx-liver" / "case-card.json", None, with_cg=False, log=lambda *_: None)
+        self.assertEqual(result["drafts"], 24)
+        self.assertEqual(result["uncast_roles"], [])
+        self.assertFalse(NodeShot.objects.filter(case__code="lmx-liver", draft_image="").exists())
+        # over_limit = locked and placed in the collage, just beyond the provider's identity-reference limit
+        not_ready = [r for s in NodeShot.objects.filter(case__code="lmx-liver") for r in s.reference_plan if r["status"] not in ("ready", "over_limit")]
+        self.assertEqual(not_ready, [])
+        self.assertTrue(any(TEMP_TAG in a.tags for a in Asset.objects.filter(code="actor_zhang_wei")))

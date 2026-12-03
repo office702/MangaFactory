@@ -25,6 +25,8 @@ class TopicType(models.Model):
     description = models.TextField(blank=True)
     # {scene_key: {style_preset, location, scene_state, camera, characters[], items[], must_show[], must_not[]}}
     step_template = models.JSONField(default=dict, blank=True)
+    # Standard instrument / equipment set (器械包) for this surgery type: list of item asset codes.
+    kit = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -75,6 +77,12 @@ class Case(models.Model):
     layout = models.ForeignKey(LayoutProfile, null=True, blank=True, on_delete=models.SET_NULL)
     notice = models.JSONField(default=list, blank=True)
     patient_summary = models.TextField(blank=True)
+    # 选角: {role: character asset code}, e.g. {"anesthesiologist": "actor_zhang_wei", "patient": "patient"}
+    casting = models.JSONField(default=dict, blank=True)
+    # Instruments used by this case: topic kit + additions - removals (list of item codes).
+    kit = models.JSONField(default=list, blank=True)
+    card = models.JSONField(default=dict, blank=True)  # the imported case card, verbatim
+    reference_prompt = models.TextField(blank=True)  # the game's 通用提示词 (for comparison)
     raw = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -208,6 +216,10 @@ class Asset(models.Model):
 class NodeShot(models.Model):
     """One game image folder: a node's default picture or one question's picture."""
 
+    class Mode(models.TextChoices):
+        COLLAGE = "collage", "拼版重绘"
+        MULTI_REF = "multi_ref", "多参考图直出"
+
     class Status(models.TextChoices):
         NEW = "new", "未规划"
         PLANNED = "planned", "已规划"
@@ -230,6 +242,11 @@ class NodeShot(models.Model):
     reference_plan = models.JSONField(default=list, blank=True)
     checklist = models.JSONField(default=list, blank=True)
     prompt = models.TextField(blank=True)
+    reference_prompt = models.TextField(blank=True)  # the game's 提示词.md for this folder (for comparison)
+    mode = models.CharField(max_length=12, choices=Mode.choices, default=Mode.COLLAGE)
+    # Collage placements: [{ref, asset_id, x, y, h, z, flip}] — x = centre, y = feet/bottom line, h = height (fractions)
+    layout = models.JSONField(default=list, blank=True)
+    draft_image = models.ImageField(upload_to="drafts/%Y%m", blank=True)
     status = models.CharField(max_length=12, choices=Status.choices, default=Status.NEW)
     stale = models.BooleanField(default=False)  # a referenced asset was re-locked after this shot was locked
     extra_references = models.ManyToManyField(LibraryImage, blank=True, related_name="shots")
@@ -255,6 +272,7 @@ class GenerationBatch(models.Model):
         VARIANT = "variant", "资产差分"
         CG = "cg", "CG 合成"
         EDIT = "edit", "局部修改"
+        EXTRACT = "extract", "从画面提取"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "排队中"

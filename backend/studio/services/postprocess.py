@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 from .images import open_image, to_bytes
 
@@ -23,20 +23,16 @@ def _rembg(data: bytes) -> bytes | None:
 
 
 def _flat_key(img: Image.Image, low: int = 18, high: int = 60) -> Image.Image:
-    """Key out a flat studio background sampled from the corners, with a soft edge."""
+    """Key out a flat studio background sampled from the corners, with a soft edge (vectorised)."""
     rgb = img.convert("RGB")
     w, h = rgb.size
     samples = [rgb.getpixel(p) for p in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3))]
     bg = tuple(sorted(s[i] for s in samples)[len(samples) // 2] for i in range(3))
-    px = rgb.load()
-    alpha = Image.new("L", (w, h))
-    ap = alpha.load()
+    diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, bg))
+    r, g, b = diff.split()
+    total = ImageChops.add(ImageChops.add(r, g), b)  # saturates at 255, far above `high`
     span = max(1, high - low)
-    for y in range(h):
-        for x in range(w):
-            r, g, b = px[x, y]
-            d = abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2])
-            ap[x, y] = 0 if d <= low else 255 if d >= high else int((d - low) * 255 / span)
+    alpha = total.point(lambda v: 0 if v <= low else 255 if v >= high else int((v - low) * 255 / span))
     alpha = alpha.filter(ImageFilter.MedianFilter(3))
     out = rgb.convert("RGBA")
     out.putalpha(alpha)
@@ -44,20 +40,19 @@ def _flat_key(img: Image.Image, low: int = 18, high: int = 60) -> Image.Image:
 
 
 def remove_background(data: bytes) -> bytes:
-    """Return a PNG with alpha. Uses rembg when installed, else flat-background keying."""
+    """Return a PNG with alpha. Uses rembg when installed, else flat-background keying.
+
+    A picture that already has real transparency (e.g. a cut-out delivered by an artist / another tool) is kept as is.
+    """
+    src = open_image(data)
+    if src.mode in ("RGBA", "LA") or "transparency" in src.info:
+        alpha = src.convert("RGBA").getchannel("A")
+        if alpha.getextrema()[0] < 250:
+            return to_bytes(src.convert("RGBA"), "PNG")
     cut = _rembg(data)
     if cut:
         return cut
-    img = open_image(data)
-    # Keying is O(pixels) in pure Python; work on a reduced copy for big images, then upscale the mask.
-    if img.width * img.height > 1_200_000:
-        small = img.copy()
-        small.thumbnail((1100, 1100))
-        mask = _flat_key(small).getchannel("A").resize(img.size, Image.BILINEAR)
-        out = img.convert("RGBA")
-        out.putalpha(mask)
-        return to_bytes(out, "PNG")
-    return to_bytes(_flat_key(img), "PNG")
+    return to_bytes(_flat_key(open_image(data)), "PNG")
 
 
 def fit_to_layout(data: bytes, width: int, height: int, fmt: str = "webp", mirror: bool = False) -> bytes:
