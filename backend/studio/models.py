@@ -132,6 +132,8 @@ class LibraryImage(models.Model):
     node_name = models.CharField(max_length=100, blank=True)
     question_number = models.PositiveIntegerField(null=True, blank=True)
     target_dir = models.CharField(max_length=300, blank=True, db_index=True)  # game folder it came from
+    # The game sometimes reuses the very same picture in other folders (deduplicated by sha256 here).
+    also_dirs = models.JSONField(default=list, blank=True)
     source_path = models.CharField(max_length=500, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

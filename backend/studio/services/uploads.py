@@ -52,10 +52,17 @@ def game_examples(shot: NodeShot):
     """
     from ..models import LibraryImage
 
-    qs = LibraryImage.objects.filter(case=shot.case, target_dir=shot.target_dir)
-    if not qs.exists():
-        qs = LibraryImage.objects.filter(target_dir=shot.target_dir, kind=LibraryImage.Kind.EXAMPLE_CG)
-    return qs.exclude(tags__icontains="placeholder").order_by("id")
+    def pick(qs):
+        direct = list(qs.filter(target_dir=shot.target_dir).exclude(tags__icontains="placeholder"))
+        # pictures the game reuses from another folder (stored once, folder recorded in also_dirs)
+        reused = [lib for lib in qs.exclude(target_dir=shot.target_dir).exclude(also_dirs=[])
+                  if shot.target_dir in (lib.also_dirs or []) and "placeholder" not in (lib.tags or [])]
+        return sorted(direct + reused, key=lambda lib: lib.id)
+
+    found = pick(LibraryImage.objects.filter(case=shot.case))
+    if not found:
+        found = pick(LibraryImage.objects.filter(kind=LibraryImage.Kind.EXAMPLE_CG))
+    return found
 
 
 def used_library_ids(shot: NodeShot) -> set[int]:

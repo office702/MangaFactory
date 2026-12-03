@@ -219,6 +219,14 @@ def import_game_images(game_dir: Path, case_code: str) -> dict:
             target_dir = "/".join(rel.parts[:-1])
             placeholder = "占位" in path.name
             tags = [t for t in [case_code, info["phase"], info["node_name"], "placeholder" if placeholder else ""] if t]
+            dup = LibraryImage.objects.filter(sha256=sha256_bytes(path.read_bytes())).first()
+            if dup is not None:
+                # same picture used again in another game folder: remember that folder too
+                if target_dir and target_dir != dup.target_dir and target_dir not in (dup.also_dirs or []):
+                    dup.also_dirs = [*(dup.also_dirs or []), target_dir]
+                    dup.save(update_fields=["also_dirs"])
+                stats["duplicates"] += 1
+                continue
             lib, added = _add_library_file(path, defaults=dict(
                 title=f"{target_dir}/{path.name}" if target_dir else path.name,
                 kind=LibraryImage.Kind.EXAMPLE_CG, source=LibraryImage.Source.AI_GENERATED,

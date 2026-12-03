@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 from studio.models import Asset, Candidate, Case, GenerationBatch, LibraryImage, NodeShot, ReviewAnnotation, TopicType
 from studio.providers import registry
 from studio.providers.mock import MockProvider
-from studio.services import locking, prompt_builder, runner
+from studio.services import locking, prompt_builder, runner, uploads
 from studio.services.exporter import export_case
 from studio.services.importer import import_case, import_game_images
 from studio.services.planner import plan_shot
@@ -262,6 +262,17 @@ class GenerationTests(StudioTestBase):
         # not a picture -> 400
         bad = SimpleUploadedFile("x.png", b"not an image", content_type="image/png")
         self.assertEqual(self.client.post(f"/api/shots/{shot.id}/upload/", {"images": [bad]}).status_code, 400)
+
+    def test_picture_reused_in_two_game_folders_counts_for_both(self):
+        scenes = self.game / "anesthesia-game" / "assets" / "scenes" / "demo-case"
+        q = self.shock_question()
+        node = self.case.shots.get(target_dir=q.target_dir.rsplit("/", 1)[0])
+        src = next((scenes / q.target_dir).glob("*.png"))
+        (scenes / node.target_dir / "reused.png").write_bytes(src.read_bytes())
+        import_game_images(self.game, "demo-case")
+        q_ids = {lib.id for lib in uploads.game_examples(q)}
+        node_ids = {lib.id for lib in uploads.game_examples(node)}
+        self.assertTrue(q_ids & node_ids, "the shared picture should be offered for both shots")
 
     def test_game_pictures_become_candidates(self):
         import_game_images(self.game, "demo-case")
