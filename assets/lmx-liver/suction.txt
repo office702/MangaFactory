@@ -1,0 +1,9 @@
+来源：
+素材清单文字描述；以上一版由内置 ImageGen 生成的同名图为编辑参考
+
+提取对象／场景：外科吸引管和吸引头，透明管路
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: precise-object-edit. Keep only the existing one surgical suction tip that is already attached to the coiled clear line. Remove every additional detached tip completely. Retain just the single complete arrangement, its authentic clinical materials, square centered composition, soft light, and genuinely transparent background. There should be one visible continuous clear suction hose and only its one attached rigid suction head, with the full silhouette comfortably inside the square.

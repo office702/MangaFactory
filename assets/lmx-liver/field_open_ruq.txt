@@ -1,0 +1,9 @@
+来源：
+素材清单文字描述
+
+提取对象／场景：右上腹反 L 形开腹术野
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: scientific-educational. Fictional photorealistic clinical teaching image, direct overhead top-down 16:9 horizontal production plate for a hepatobiliary operating scene, framed close to the field only. Rich sterile green fabric drapes completely fill the outer edges. Central open reversed-L right upper abdominal surgical incision surrounded by sterile green drapes and held open by broad smooth stainless liver retractors, part of smooth liver surface visible under even bright surgical light. Restrained documentary surgical aesthetic with believable anatomy, no hands, no instruments beyond retractors, no room, no face, no labels or watermarks. Baseline clean, controlled surgical field, with very little blood visible.

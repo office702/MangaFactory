@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/2-术中/2-麻醉诱导/induction.png
+
+提取对象／场景：Select the sole East Asian female circulating nurse to the viewer's left of the patient, leaning near the head of the bed, blue tied-back cap, mint mask, short sleeve deep green V-neck scrubs and ivory gloves, visible bare upper and lower forearms, regular scrub trousers, no sterile gown.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. One reusable full-body character cutout for a fictional clinical training story. Realistic documentary photography, naturally proportioned, slight three-quarter standing pose, comfortably centered head to shoes, both hands wholly visible and naturally gathered loosely at waist, no prop. Vertical 3:4 framing with modest clear margins all around. Soft even studio light, genuine transparent alpha, no floor or cast shadow, no text, insignia or watermark. Use only the designated person from the AI-generated reference. Faithfully preserve facial structure, visible age, skin tone, build, clothing colors and accessories; complete any occluded body, matching scrub trousers and sensible closed clinical shoes. Select the sole East Asian female circulating nurse to the viewer's left of the patient, leaning near the head of the bed, blue tied-back cap, mint mask, short sleeve deep green V-neck scrubs and ivory gloves, visible bare upper and lower forearms, regular scrub trousers, no sterile gown.

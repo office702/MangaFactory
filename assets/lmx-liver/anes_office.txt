@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/1-术前/2-麻醉前准备/q03-麻醉方式选择/q03-anesthesia-discussion-alt.png
+
+提取对象／场景：Retain the desk, computer, imaging screen, seating, windows and walls, preserve desk angle and room framing, all screens off.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. Edit this fictional AI-generated clinical reference into one vacant environment plate, physically realistic clinical documentary photography, landscape 16:9 and equivalent full original framing. Preserve the exact source camera position, focal length, perspective, lighting, room layout, wall colors, floor and major equipment positions. Completely remove every person, all hands, all faces and all human silhouettes, realistically reconstruct their occlusions and put every screen into a black idle state. No readable text or numbers, no logos, no watermarks. Retain the desk, computer, imaging screen, seating, windows and walls, preserve desk angle and room framing, all screens off.

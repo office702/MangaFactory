@@ -1,0 +1,10 @@
+来源：
+patient.png（主立绘）
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/1-术前/1-病例浏览与床旁访视/node-01-ward-round-v3.png
+
+提取对象／场景：Quietly awake, eyes open, torso and head raised at a natural 30 degree semi-reclined angle, blue-white striped pajamas and a soft pale sheet across his lower body and legs. Two relaxed hands on the sheet. No pillow or bed.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: identity-preserve. Create a realistic reusable clinical-story cutout keeping the exact same fictional 56-year-old East Asian patient as image 1. Lock age, face and jawline, hair, skin tone, body build and camera orientation to image 1 (head on image right, feet on image left, high side three-quarter view). Image 2 is an AI-generated scene for the medical configuration only. Copy no faces, bedding furniture, staff or room from it. Quietly awake, eyes open, torso and head raised at a natural 30 degree semi-reclined angle, blue-white striped pajamas and a soft pale sheet across his lower body and legs. Two relaxed hands on the sheet. No pillow or bed. One horizontal 4:3 canvas, complete patient and sheets centered with breathing room and no cropping; true transparent background and no cast shadow. No separate pillow, mattress, bed, rail, staff, room, medical furniture, text, logo or watermark.

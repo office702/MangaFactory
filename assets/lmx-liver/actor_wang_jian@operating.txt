@@ -1,0 +1,10 @@
+来源：
+actor_wang_jian.png（主立绘）
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/2-术中/3-手术开始/surgery.png
+
+提取对象／场景：Stand leaning forward, looking down and ahead, elbows bent and both hands reaching clearly forward at waist-to-lower-chest height as if carefully handling something on a work surface. Natural, different finger positions on each hand, both hands wholly visible. There is no table, person or tool in the asset.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: identity-preserve. Modify the pose of this exact sole fictional character in the supplied cutout for a clinical documentary compositing asset. Identity is locked to the reference: preserve the exact face, apparent age, complexion, face and body shape, hairstyle, mask, cap, glasses, gloves, clothing and shoes as present; add none of these if absent. Preserve the exact fabric colors and lighting. Reconstruct any newly visible clothing naturally. Stand leaning forward, looking down and ahead, elbows bent and both hands reaching clearly forward at waist-to-lower-chest height as if carefully handling something on a work surface. Natural, different finger positions on each hand, both hands wholly visible. There is no table, person or tool in the asset. Output a full-body from head to both shoes, 3:4 vertical canvas, complete subject silhouette and margins on all sides. Realistic anatomy, genuine transparent PNG alpha, no floor shadow, no labels, inscriptions, logos or watermarks.

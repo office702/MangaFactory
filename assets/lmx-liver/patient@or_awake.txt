@@ -1,0 +1,9 @@
+来源：
+patient.png（主立绘）
+
+提取对象／场景：Flat on back, awake calm open eyes, thin blue disposable surgical cap revealing hints of salt-and-pepper gray at the sideburns, light cream sheet neatly draped from chest below, no cables, adhesive, or tubing at all.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: identity-preserve. Create a realistic reusable clinical-story cutout keeping the exact same fictional 56-year-old East Asian patient as image 1. Lock age, face and jawline, hair, skin tone, body build and camera orientation to image 1 (head on image right, feet on image left, high side three-quarter view). Flat on back, awake calm open eyes, thin blue disposable surgical cap revealing hints of salt-and-pepper gray at the sideburns, light cream sheet neatly draped from chest below, no cables, adhesive, or tubing at all. One horizontal 4:3 canvas, complete patient and sheets centered with breathing room and no cropping; true transparent background and no cast shadow. No separate pillow, mattress, bed, rail, staff, room, medical furniture, text, logo or watermark.

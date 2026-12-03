@@ -1,0 +1,10 @@
+来源：
+actor_zhang_wei.png（主立绘）
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/1-术前/1-病例浏览与床旁访视/node-01-ward-round-v3.png
+
+提取对象／场景：Stand in three-quarter profile looking down and holding a slim clipboard or loose plain chart securely with both hands, different grip in each hand, no legible marks. Both hands are clearly visible.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: identity-preserve. Modify the pose of this exact sole fictional character in the supplied cutout for a clinical documentary compositing asset. Identity is locked to the reference: preserve the exact face, apparent age, complexion, face and body shape, hairstyle, mask, cap, glasses, gloves, clothing and shoes as present; add none of these if absent. Preserve the exact fabric colors and lighting. Reconstruct any newly visible clothing naturally. Stand in three-quarter profile looking down and holding a slim clipboard or loose plain chart securely with both hands, different grip in each hand, no legible marks. Both hands are clearly visible. Output a full-body from head to both shoes, 3:4 vertical canvas, complete subject silhouette and margins on all sides. Realistic anatomy, genuine transparent PNG alpha, no floor shadow, no labels, inscriptions, logos or watermarks.

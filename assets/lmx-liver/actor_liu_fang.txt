@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/2-术中/3-手术开始/node-05-surgery-wide-v3.png
+
+提取对象／场景：Select the East Asian female scrub nurse visible in left profile at the far left of the image holding ring-handled forceps by the instrument table, blue cap, mint mask and ivory gloves. For her equipment role extend the source matching dark green fabric into a long-sleeved sterile surgical gown.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. One reusable full-body character cutout for a fictional clinical training story. Realistic documentary photography, naturally proportioned, slight three-quarter standing pose, comfortably centered head to shoes, both hands wholly visible and naturally gathered loosely at waist, no prop. Vertical 3:4 framing with modest clear margins all around. Soft even studio light, genuine transparent alpha, no floor or cast shadow, no text, insignia or watermark. Use only the designated person from the AI-generated reference. Faithfully preserve facial structure, visible age, skin tone, build, clothing colors and accessories; complete any occluded body, matching scrub trousers and sensible closed clinical shoes. Select the East Asian female scrub nurse visible in left profile at the far left of the image holding ring-handled forceps by the instrument table, blue cap, mint mask and ivory gloves. For her equipment role extend the source matching dark green fabric into a long-sleeved sterile surgical gown.

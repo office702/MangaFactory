@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/1-术前/1-病例浏览与床旁访视/node-01-ward-round-v3.png
+
+提取对象／场景：床尾的麻醉医生，蓝色手术帽、眼镜、深绿色刷手服
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. Create one photorealistic full-body compositing character asset for a fictional clinical training story. Reference image is an AI-generated scene; select only the East Asian male anesthesiologist at center-left, wearing a blue tie-back surgical cap, slim dark-rim glasses, mint surgical mask, and deep teal-green V-neck short-sleeved scrubs. Retain his visible facial structure, apparent age, build, complexion, glasses, cap, mask and scrub cut and color. Complete the obscured scrub trousers and dark clinical clogs. Natural standing in slight three-quarter view, look just toward camera, both empty hands gathered loosely at the waist with both visible, no clipboard. Full head-to-shoe silhouette and ample padding all sides. Pose aligned to vertical 3:4 composition. Soft even clinical documentary studio lighting, no cast shadow. Genuine transparent alpha background, only isolated single person, no scenery, text, labels, logos, or watermarks.

@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/3-术后/1-术后随访与复盘/q16-术后复盘/q16-icu-debrief-alt.png
+
+提取对象／场景：Select the East Asian man at center-right in the white lab coat over navy V-neck scrubs, with short dark graying hair and mint surgical mask, clean navy trousers and black closed clinical shoes. Remove his loose papers, preserve his ungloved hands and the small plain blue pen in his coat pocket.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. One reusable full-body character cutout for a fictional clinical training story. Realistic documentary photography, naturally proportioned, slight three-quarter standing pose, comfortably centered head to shoes, both hands wholly visible and naturally gathered loosely at waist, no prop. Vertical 3:4 framing with modest clear margins all around. Soft even studio light, genuine transparent alpha, no floor or cast shadow, no text, insignia or watermark. Use only the designated person from the AI-generated reference. Faithfully preserve facial structure, visible age, skin tone, build, clothing colors and accessories; complete any occluded body, matching scrub trousers and sensible closed clinical shoes. Select the East Asian man at center-right in the white lab coat over navy V-neck scrubs, with short dark graying hair and mint surgical mask, clean navy trousers and black closed clinical shoes. Remove his loose papers, preserve his ungloved hands and the small plain blue pen in his coat pocket.

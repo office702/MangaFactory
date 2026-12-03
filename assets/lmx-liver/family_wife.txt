@@ -1,0 +1,9 @@
+来源：
+素材清单文字描述
+
+提取对象／场景：Create a fictional 54-year-old East Asian woman, short gently curled dark hair with a few gray strands, dark charcoal knitted cardigan over muted neutral blouse and dark trousers, simple black flats, mildly concerned expression. Realistic middle-aged face and modest everyday outfit.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. One reusable full-body character cutout for a fictional clinical training story. Realistic documentary photography, naturally proportioned, slight three-quarter standing pose, comfortably centered head to shoes, both hands wholly visible and naturally gathered loosely at waist, no prop. Vertical 3:4 framing with modest clear margins all around. Soft even studio light, genuine transparent alpha, no floor or cast shadow, no text, insignia or watermark. Create a fictional 54-year-old East Asian woman, short gently curled dark hair with a few gray strands, dark charcoal knitted cardigan over muted neutral blouse and dark trousers, simple black flats, mildly concerned expression. Realistic middle-aged face and modest everyday outfit.

@@ -1,0 +1,10 @@
+来源：
+patient.png（主立绘）
+以上一版由内置 ImageGen 生成的同名图为编辑参考
+
+提取对象／场景：Flat on back, blue disposable surgical cap, eyelids relaxed and half shut, upper limbs held gently out from the torso, one taped small peripheral IV cannula and short clear line visible on one forearm; sheet from waist down. Still breathing naturally with mouth relaxed, no airway tube.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: precise-object-edit. Fictional clinical teaching CGI in photorealistic clinical documentary style. Preserve this same fictional patient facial identity and proportions. The background must be true transparent alpha with zero bed, room, equipment stands, furniture, unrelated objects, shadows or text. Landscape 4:3. Pull framing back slightly so the ENTIRE silhouette and every piece of external tubing stay comfortably inside frame, with at least 5 percent margin on all four sides. Keep the same blue cap, striped shirt, pale sheet from waist down, sole forearm IV cannula and no breathing tube. Make both arms abducted outward away from the torso at about 40 degrees, elbows relaxed, both hands fully visible, palms roughly up, forming an obvious triangular transparent gap between each extended arm and the torso. Place the single small taped IV cannula at the near forearm with its short clear line visible. Eyes half-open in a gently drowsy expression. Keep head near upper right and feet on left with padding. Image 1 supplies the state and composition to edit. Image 2 is the reference master for this man's face.

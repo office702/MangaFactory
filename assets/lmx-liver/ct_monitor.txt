@@ -1,0 +1,9 @@
+来源：
+素材清单文字描述；以上一版由内置 ImageGen 生成的同名图为编辑参考
+
+提取对象／场景：桌面电脑显示器，显示模糊的腹部 CT 影像，无文字
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: precise-object-edit. Edit this standalone desktop CT monitor to softly blur and defocus only the axial abdominal CT image on the monitor. The scan should be recognizable in silhouette as a gray axial abdominal section, but should have no sharply defined anatomical details. The monitor housing and stand remain sharp and unchanged. No display text, numerals, overlay symbols, logos. Keep square and the entire monitor centered on genuine transparent alpha.

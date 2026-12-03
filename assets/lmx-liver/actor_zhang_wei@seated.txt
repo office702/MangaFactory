@@ -1,0 +1,10 @@
+来源：
+actor_zhang_wei.png（主立绘）
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/1-术前/1-病例浏览与床旁访视/node-01-ward-round-v3.png
+
+提取对象／场景：Sit on a simple backless round clinical stool, both shoes planted on the same ground level, turn three-quarter and lean slightly forward. Hold a dark blue clipboard with one hand and a pen with the other, writing on plain paper without any legible markings. Keep the entire stool, both hands and both feet in frame. Include no other furniture.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: identity-preserve. Modify the pose of this exact sole fictional character in the supplied cutout for a clinical documentary compositing asset. Identity is locked to the reference: preserve the exact face, apparent age, complexion, face and body shape, hairstyle, mask, cap, glasses, gloves, clothing and shoes as present; add none of these if absent. Preserve the exact fabric colors and lighting. Reconstruct any newly visible clothing naturally. Sit on a simple backless round clinical stool, both shoes planted on the same ground level, turn three-quarter and lean slightly forward. Hold a dark blue clipboard with one hand and a pen with the other, writing on plain paper without any legible markings. Keep the entire stool, both hands and both feet in frame. Include no other furniture. Output a full-body from head to both shoes, 3:4 vertical canvas, complete subject silhouette and margins on all sides. Realistic anatomy, genuine transparent PNG alpha, no floor shadow, no labels, inscriptions, logos or watermarks.

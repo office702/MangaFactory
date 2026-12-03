@@ -2,11 +2,10 @@ upstream/
 .venv/
 __pycache__/
 *.pyc
-.env
-backend/data/
-backend/media/
 export/
 *.log
 .DS_Store
 Thumbs.db
 inbox/
+# 局域网访问令牌是本机密码，每台机器启动时自己生成
+backend/data/lan-token.txt

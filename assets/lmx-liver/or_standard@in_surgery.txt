@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/2-术中/3-手术开始/node-05-surgery-wide-v3.png
+
+提取对象／场景：Retain the lit surgical lights, anesthesia workstation, room, tables and sterile instruments. Replace human-shaped drapes with green sterile draping laid flat over the empty operating table and keep instrument stands deployed. No exposed body, patient, human-sized lumps, hands or heads.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. Edit this fictional AI-generated clinical reference into one vacant environment plate, physically realistic clinical documentary photography, landscape 16:9 and equivalent full original framing. Preserve the exact source camera position, focal length, perspective, lighting, room layout, wall colors, floor and major equipment positions. Completely remove every person, all hands, all faces and all human silhouettes, realistically reconstruct their occlusions and put every screen into a black idle state. No readable text or numbers, no logos, no watermarks. Retain the lit surgical lights, anesthesia workstation, room, tables and sterile instruments. Replace human-shaped drapes with green sterile draping laid flat over the empty operating table and keep instrument stands deployed. No exposed body, patient, human-sized lumps, hands or heads.

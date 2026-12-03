@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/1-术前/1-病例浏览与床旁访视/node-01-ward-round-v3.png
+
+提取对象／场景：病床右侧的条纹病号服患者
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. A reusable photorealistic isolated supine patient cutout for a fictional clinical training story, in a 4:3 horizontal canvas with a clean true transparent alpha background. Body oriented left-to-right with head near frame right, high side three-quarter viewing angle, entire silhouette and any cloth visible with generous margins, face clearly identifiable. Preserve the depicted slim 56-year-old East Asian man with short swept-back salt-and-pepper hair, cheek and jaw shape, fine lines, and warm skin tone. Soft, even natural documentary lighting, no cast shadow. Include only patient and clothing, with no bed, rails, mattress, room, equipment fixtures, text, or symbols. Select only the patient on the right from the AI-generated ward scene. Complete his full body and matching blue-and-white striped pajama shirt and pants with natural drape. Lay him flat on his back with eyes open calmly, arms relaxed at sides. Uncovered pajama silhouette, head to bare feet, no blanket or pillow.

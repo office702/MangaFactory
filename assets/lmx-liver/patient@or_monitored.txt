@@ -1,0 +1,10 @@
+来源：
+patient.png（主立绘）
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/2-术中/1-入室与三方核查/node-03-entry-monitoring-v3.png
+
+提取对象／场景：Flat on back, awake calm open eyes, blue disposable surgical cap, pale sheet over lower body. Clearly show two or three small chest ECG adhesive pads and tidy leads on upper torso, a single navy blood pressure cuff on his upper arm, and a small gray pulse-ox clamp on one finger. No external monitors, connectors neatly end close to the patient.
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: identity-preserve. Create a realistic reusable clinical-story cutout keeping the exact same fictional 56-year-old East Asian patient as image 1. Lock age, face and jawline, hair, skin tone, body build and camera orientation to image 1 (head on image right, feet on image left, high side three-quarter view). Image 2 is an AI-generated scene for the medical configuration only. Copy no faces, bedding furniture, staff or room from it. Flat on back, awake calm open eyes, blue disposable surgical cap, pale sheet over lower body. Clearly show two or three small chest ECG adhesive pads and tidy leads on upper torso, a single navy blood pressure cuff on his upper arm, and a small gray pulse-ox clamp on one finger. No external monitors, connectors neatly end close to the patient. One horizontal 4:3 canvas, complete patient and sheets centered with breathing room and no cropping; true transparent background and no cast shadow. No separate pillow, mattress, bed, rail, staff, room, medical furniture, text, logo or watermark.

@@ -1,0 +1,9 @@
+来源：
+E:/Project/healthcaregame/anesthesia-game/assets/scenes/lmx-liver/2-术中/3-手术开始/node-05-surgery-wide-v3.png
+
+提取对象／场景：白色现代麻醉工作站，带挥发罐、呼吸回路接口和绿色储气囊，屏幕黑屏（可从 `node-05-surgery-wide-v3.png` 右侧提取）
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: illustration-story. Create exactly one centered isolated clinical product photograph for a reusable realistic compositing asset. Square 1:1 canvas, at least 1024×1024. Show the entire specified object or integrated kit, all of it well inside frame with about 10% clear padding, camera angle suited to its recognizable shape. Diffuse white clinical product studio lighting, no cast shadow, true transparent PNG alpha throughout all background and gaps. No people or incidental props. No legible letters, numerals, logos, watermarks, graduations or brand marks anywhere. Screens completely black and off, except when a blurred text-free image is explicitly requested. Product: 白色现代麻醉工作站，带挥发罐、呼吸回路接口和绿色储气囊，屏幕黑屏（可从 `node-05-surgery-wide-v3.png` 右侧提取） In the AI scene reference use only the white anesthesia workstation at center-right with monitor, vaporizers, breathing connectors and green reservoir bag as design reference. Reconstruct its full base and wheels. Omit the separate foreground clipboard and external person-connected tubing.

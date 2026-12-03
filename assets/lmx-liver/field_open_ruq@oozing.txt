@@ -1,0 +1,9 @@
+来源：
+field_open_ruq.png（主术野）
+
+提取对象／场景：同一右上腹术野的弥漫性渗血状态
+
+生成工具：Codex 内置 ImageGen
+
+提示词：
+Use case: precise-object-edit. Edit the fictional teaching source into an alternate state of the same surgical site. Restrained diffuse slow red oozing along the same exposed tissue within the incision, two pieces of stained gauze within the operative field at the margins, preserve all anatomy, shape, framing, drapes, surgical light, stainless retractors and viewpoint. No spatter, active spurts, pooled blood, people or hands. Photorealistic clinical teaching image, 16:9, green drapes fill frame, no graphics, instruments beyond the ones already present, letters, logos or watermarks.
