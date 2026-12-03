@@ -248,6 +248,41 @@ class GenerationTests(StudioTestBase):
         finally:
             registry._FACTORIES.pop("external-test")
 
+    def test_upload_finished_pictures_to_shot(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        shot = self.shock_question()
+        files = [SimpleUploadedFile(f"done-{i}.png", png_bytes((40 * i, 80, 120), (320, 180)), content_type="image/png") for i in (1, 2)]
+        res = self.client.post(f"/api/shots/{shot.id}/upload/", {"images": files})
+        self.assertEqual(res.status_code, 201, res.content)
+        batch = GenerationBatch.objects.get(pk=res.json()["id"])
+        self.assertEqual((batch.kind, batch.status, batch.candidates.filter(status="ok").count()), ("upload", "done", 2))
+        shot.refresh_from_db()
+        self.assertEqual(shot.status, "reviewing")
+        # not a picture -> 400
+        bad = SimpleUploadedFile("x.png", b"not an image", content_type="image/png")
+        self.assertEqual(self.client.post(f"/api/shots/{shot.id}/upload/", {"images": [bad]}).status_code, 400)
+
+    def test_import_shot_images_by_game_folders(self):
+        from django.core.management import call_command
+
+        drop = Path(tempfile.mkdtemp(prefix="mf-shots-"))
+        try:
+            q = self.shock_question()
+            (drop / q.target_dir).mkdir(parents=True)
+            (drop / q.target_dir / "final.png").write_bytes(png_bytes((1, 2, 3), (320, 180)))
+            (drop / "9-不存在" / "x").mkdir(parents=True)
+            (drop / "9-不存在" / "x" / "lost.png").write_bytes(png_bytes())
+            out = io.StringIO()
+            call_command("import_shot_images", str(drop), case="demo-case", lock=True, stdout=out)
+            self.assertIn("已导入并定稿 1 张（1 个画面），对不上的 1 张", out.getvalue())
+            q.refresh_from_db()
+            self.assertEqual(q.status, "locked")
+            r = export_case(self.case)
+            self.assertEqual(len(r["written"]), 1)
+        finally:
+            shutil.rmtree(drop, ignore_errors=True)
+
     def test_import_asset_anchors_from_inbox(self):
         from django.core.management import call_command
 

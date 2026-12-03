@@ -394,6 +394,17 @@ class NodeShotViewSet(viewsets.ModelViewSet):
         shot = self.get_object()
         return Response(CandidateSerializer(shot.candidates.select_related("batch").prefetch_related("annotations"), many=True).data)
 
+    @action(detail=True, methods=["post"])
+    def upload(self, request, pk=None):
+        """Finished pictures made elsewhere -> candidates of this shot (form field `images`, several allowed)."""
+        from .services.uploads import add_shot_uploads
+
+        shot = self.get_object()
+        files = request.FILES.getlist("images") or request.FILES.getlist("image")
+        lock = str(request.data.get("lock", "")).lower() in ("1", "true", "yes", "on")
+        batch = add_shot_uploads(shot, [(f.name, f.read()) for f in files], lock=lock, note=request.data.get("note") or "")
+        return Response(GenerationBatchSerializer(batch).data, status=status.HTTP_201_CREATED)
+
     @action(detail=True, methods=["get"])
     def examples(self, request, pk=None):
         """Existing game pictures for this folder (imported into the library)."""

@@ -431,6 +431,10 @@
                       v-else-if="c.batch_kind === 'edit'"
                       class="mf-chip cand-tag"
                     >局部修改</span>
+                    <span
+                      v-else-if="c.batch_kind === 'upload'"
+                      class="mf-chip mf-chip--info cand-tag"
+                    >外部上传</span>
                   </div>
                 </div>
                 <div
@@ -447,6 +451,19 @@
                 />
                 <template #footer>
                   <span class="muted grow">共 {{ (cands[s.id] || []).length }} 张</span>
+                  <label
+                    class="btn btn-ghost btn-xs"
+                    title="上传在别处做好的成品画面，作为这个画面的候选图"
+                  >
+                    {{ busy['upload' + s.id] ? '上传中…' : '上传成品' }}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      multiple
+                      hidden
+                      @change="uploadFinished(s, $event)"
+                    >
+                  </label>
                   <button
                     class="btn btn-ghost btn-xs"
                     @click="openPrompt(s)"
@@ -896,6 +913,21 @@ export default {
       } catch (e) {
         this.$message.error(e.message);
         return null;
+      }
+    },
+    async uploadFinished(s, ev) {
+      const files = Array.from(ev.target.files || []);
+      ev.target.value = '';
+      if (!files.length) return;
+      this.$set(this.busy, 'upload' + s.id, true);
+      try {
+        await api.uploadShot(s.id, files);
+        this.$message.success(`已上传 ${files.length} 张成品，点开候选图审核后定稿`);
+        await this.reloadShots();
+      } catch (e) {
+        this.$message.error(e.message);
+      } finally {
+        this.$set(this.busy, 'upload' + s.id, false);
       }
     },
     async onBatchDone(s) {

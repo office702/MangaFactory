@@ -273,6 +273,7 @@ class GenerationBatch(models.Model):
         CG = "cg", "CG 合成"
         EDIT = "edit", "局部修改"
         EXTRACT = "extract", "从画面提取"
+        UPLOAD = "upload", "外部上传"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "排队中"

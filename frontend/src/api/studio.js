@@ -155,6 +155,12 @@ export default {
   generateShot: (id, body) => post(`shots/${id}/generate/`, body),
   shotCandidates: (id) => get(`shots/${id}/candidates/`),
   shotExamples: (id) => get(`shots/${id}/examples/`),
+  uploadShot: (id, files, lock = false) => {
+    const form = new FormData();
+    files.forEach((f) => form.append('images', f));
+    if (lock) form.append('lock', '1');
+    return upload(`shots/${id}/upload/`, form);
+  },
 
   candidate: (id) => get(`candidates/${id}/`),
   saveCandidate: (id, body) => patch(`candidates/${id}/`, body),
