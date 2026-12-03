@@ -1,5 +1,6 @@
 upstream/
 .venv/
+.venv.broken-*/
 __pycache__/
 *.pyc
 export/

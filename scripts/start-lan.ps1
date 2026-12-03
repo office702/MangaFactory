@@ -32,9 +32,78 @@ $Python = Join-Path $Root ".venv\Scripts\python.exe"
 function Write-Step($msg) { Write-Host "==> $msg" -ForegroundColor Cyan }
 function Stop-WithError($msg) { Write-Host "错误：$msg" -ForegroundColor Red; exit 1 }
 
-# ---------- 1. 环境检查 ----------
-if (-not (Test-Path $Python)) {
-    Stop-WithError "找不到 Python 虚拟环境（$Python）。请先按 docs\工作台使用说明.md 执行 uv sync。"
+# ---------- 1. Python 环境（坏了或没有就自动重建） ----------
+function Test-Venv {
+    if (-not (Test-Path $Python)) { return $false }
+    # 不能直接用 2>$null：PS 5.1 下原生程序写 stderr 会被当成错误抛出
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try { & $Python -c "import django, rest_framework, PIL, dotenv" *> $null; return ($LASTEXITCODE -eq 0) }
+    catch { return $false }
+    finally { $ErrorActionPreference = $old }
+}
+
+function Find-Uv {
+    $cmd = Get-Command uv -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $candidates = @(
+        (Join-Path $env:USERPROFILE ".local\bin\uv.exe"),
+        (Join-Path $env:USERPROFILE ".cargo\bin\uv.exe")
+    ) + @(Get-ChildItem -Path (Join-Path $env:APPDATA "Python\Python3*\Scripts\uv.exe") -ErrorAction SilentlyContinue |
+        ForEach-Object { $_.FullName })
+    foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
+    return $null
+}
+
+if (-not (Test-Venv)) {
+    Write-Host ""
+    if (Test-Path (Join-Path $Root ".venv")) {
+        Write-Host "Python 虚拟环境不可用（常见原因：项目文件夹是从别的电脑拷过来的，.venv 不能跨电脑使用）。" -ForegroundColor Yellow
+    } else {
+        Write-Host "还没有 Python 虚拟环境（第一次在这台电脑上运行）。" -ForegroundColor Yellow
+    }
+    Write-Step "自动重建 Python 环境（需要联网，首次约 1~3 分钟）"
+
+    $uv = Find-Uv
+    if (-not $uv) {
+        $sysPy = Get-Command py, python -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $sysPy) {
+            Stop-WithError "这台电脑没有 Python，也没有 uv。请先安装 uv：在 PowerShell 运行`n    powershell -ExecutionPolicy ByPass -c `"irm https://astral.sh/uv/install.ps1 | iex`"`n然后重新双击 start-lan.bat。"
+        }
+        Write-Step "安装 uv（Python 包管理工具）"
+        $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+        & $sysPy.Source -m pip install --user --quiet uv
+        $ErrorActionPreference = $old
+        $uv = Find-Uv
+        if (-not $uv) { Stop-WithError "uv 安装失败。请手动安装 uv 后重试（见 docs\工作台使用说明.md）。" }
+    }
+
+    $venvDir = Join-Path $Root ".venv"
+    if (Test-Path $venvDir) {
+        $backup = "$venvDir.broken-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+        Write-Step "把坏掉的 .venv 改名为 $(Split-Path -Leaf $backup)（确认没问题后可以删掉）"
+        Rename-Item -Path $venvDir -NewName (Split-Path -Leaf $backup)
+    }
+
+    Push-Location $Root
+    $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    try {
+        & $uv sync --python 3.11
+        if ($LASTEXITCODE -ne 0) {
+            # 个别电脑上 uv 下载的 Python 会出现「Missing expected target directory for Python minor version link」
+            Write-Host "uv sync 失败，改用已安装的 Python 3.11 重试……" -ForegroundColor Yellow
+            $local = Get-ChildItem -Path (Join-Path $env:APPDATA "uv\python\cpython-3.11*\python.exe") -ErrorAction SilentlyContinue |
+                Select-Object -First 1
+            if ($local) {
+                $env:UV_PYTHON_DOWNLOADS = "never"
+                & $uv sync --python $local.FullName
+            }
+        }
+    } finally {
+        $ErrorActionPreference = $old
+        Pop-Location
+    }
+    if (-not (Test-Venv)) { Stop-WithError "Python 环境重建失败，请把上面的输出发给维护者。" }
+    Write-Host "Python 环境已就绪。" -ForegroundColor Green
 }
 
 $busy = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
@@ -66,9 +135,15 @@ if ($Rebuild -or -not (Test-Path $dist)) {
 # ---------- 3. 数据库 ----------
 Write-Step "检查数据库"
 Push-Location $Backend
-& $Python manage.py migrate --noinput | Out-Null
-if ($LASTEXITCODE -ne 0) { Pop-Location; Stop-WithError "数据库迁移失败" }
+$old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+$migrateOut = & $Python manage.py migrate --noinput 2>&1
+$migrateCode = $LASTEXITCODE
+$ErrorActionPreference = $old
 Pop-Location
+if ($migrateCode -ne 0) {
+    $migrateOut | ForEach-Object { Write-Host "    $_" }
+    Stop-WithError "数据库迁移失败（详细信息见上面）"
+}
 
 # ---------- 4. 本机局域网地址 ----------
 $ips = @(Get-NetIPConfiguration -ErrorAction SilentlyContinue |
