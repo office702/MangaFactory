@@ -42,3 +42,40 @@ def add_shot_uploads(shot: NodeShot, files: list[tuple[str, bytes]], *, lock: bo
         for cand in batch.candidates.all():
             locking.set_shot_candidate_locked(cand, True)
     return batch
+
+
+def game_examples(shot: NodeShot):
+    """Existing game pictures for this shot's folder (imported into the library).
+
+    A case built from a case card (e.g. a copy like lmx-liver-demo) has no pictures of its own,
+    so fall back to any game picture in the same folder.
+    """
+    from ..models import LibraryImage
+
+    qs = LibraryImage.objects.filter(case=shot.case, target_dir=shot.target_dir)
+    if not qs.exists():
+        qs = LibraryImage.objects.filter(target_dir=shot.target_dir, kind=LibraryImage.Kind.EXAMPLE_CG)
+    return qs.exclude(tags__icontains="placeholder").order_by("id")
+
+
+def used_library_ids(shot: NodeShot) -> set[int]:
+    ids: set[int] = set()
+    for p in shot.batches.filter(kind=GenerationBatch.Kind.UPLOAD).values_list("params", flat=True):
+        ids.update((p or {}).get("source_library_ids", []))
+    return ids
+
+
+def add_library_candidates(shot: NodeShot, libs, *, lock: bool = False) -> GenerationBatch | None:
+    """Game pictures already in the library -> candidates of `shot` (skips ones added before)."""
+    from pathlib import Path
+
+    used = used_library_ids(shot)
+    libs = [lib for lib in libs if lib.id not in used]
+    if not libs:
+        return None
+    batch = add_shot_uploads(shot, [(Path(lib.image.name).name, Path(lib.image.path).read_bytes()) for lib in libs],
+                             lock=lock, note="healthcaregame 游戏原图：" + "、".join(lib.title for lib in libs)[:500])
+    batch.provider = "healthcaregame"
+    batch.params = {**batch.params, "source_library_ids": [lib.id for lib in libs]}
+    batch.save(update_fields=["provider", "params"])
+    return batch

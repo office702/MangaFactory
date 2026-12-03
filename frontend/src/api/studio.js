@@ -155,6 +155,8 @@ export default {
   generateShot: (id, body) => post(`shots/${id}/generate/`, body),
   shotCandidates: (id) => get(`shots/${id}/candidates/`),
   shotExamples: (id) => get(`shots/${id}/examples/`),
+  useExample: (id, libraryImageIds, lock = false) => post(`shots/${id}/use-example/`, { library_image_ids: libraryImageIds, lock }),
+  useGameExamples: (caseId) => post(`cases/${caseId}/use-game-examples/`, {}),
   uploadShot: (id, files, lock = false) => {
     const form = new FormData();
     files.forEach((f) => form.append('images', f));

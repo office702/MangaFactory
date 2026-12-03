@@ -57,6 +57,7 @@ class CandidateSerializer(serializers.ModelSerializer):
     transparent_url = serializers.SerializerMethodField()
     thumbnail_url = serializers.SerializerMethodField()
     batch_kind = serializers.CharField(source="batch.kind", read_only=True)
+    batch_provider = serializers.CharField(source="batch.provider", read_only=True)
     batch_prompt = serializers.CharField(source="batch.prompt", read_only=True)
     batch_references = serializers.JSONField(source="batch.references", read_only=True)
     base_candidate = serializers.IntegerField(source="batch.base_candidate_id", read_only=True)
@@ -65,7 +66,7 @@ class CandidateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Candidate
         fields = [
-            "id", "batch", "batch_kind", "batch_prompt", "batch_references", "base_candidate", "asset", "shot",
+            "id", "batch", "batch_kind", "batch_provider", "batch_prompt", "batch_references", "base_candidate", "asset", "shot",
             "index", "status", "image_url", "transparent_url", "thumbnail_url", "width", "height", "attempts",
             "error", "locked", "rejected", "checklist_result", "annotations", "created_at",
         ]

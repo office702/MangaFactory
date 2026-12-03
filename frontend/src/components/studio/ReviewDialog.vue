@@ -14,7 +14,15 @@
           ref="wrap"
           class="canvas-wrap"
         >
-          <img :src="c.image_url">
+          <img :src="compare ? compare.image_url : c.image_url">
+          <div
+            v-if="compare"
+            class="compare-banner"
+            @mousedown.stop
+            @click="compare = null"
+          >
+            正在看游戏原图：{{ compare.title.split('/').pop() }} · 点这里回到候选图
+          </div>
           <template v-if="shot">
             <div
               class="zone"
@@ -57,6 +65,20 @@
         <p class="muted mt-2">
           在图上拖拽框出问题区域；黄色虚线为游戏遮挡区（左上监护、右侧答题栏）。
         </p>
+        <div
+          v-if="examples.length"
+          class="compare-strip"
+        >
+          <span class="muted">对照游戏原图：</span>
+          <img
+            v-for="l in examples"
+            :key="l.id"
+            :src="l.thumbnail_url"
+            :title="l.title"
+            :class="{ active: compare && compare.id === l.id }"
+            @click="compare = compare && compare.id === l.id ? null : l"
+          >
+        </div>
         <details class="mt-2">
           <summary class="muted">
             本图提示词与参考图
@@ -238,7 +260,7 @@ export default {
     candidateId: { type: [Number, String], default: null },
   },
   data() {
-    return { c: null, shot: null, drafts: [], temp: null, start: null, instruction: '', editN: 1, editBatch: null, ISSUES };
+    return { c: null, shot: null, examples: [], compare: null, drafts: [], temp: null, start: null, instruction: '', editN: 1, editBatch: null, ISSUES };
   },
   computed: {
     checklist() {
@@ -258,6 +280,8 @@ export default {
         try {
           const c = await api.candidate(id);
           this.shot = c.shot ? await api.shot(c.shot) : null;
+          this.examples = c.shot ? await api.shotExamples(c.shot) : [];
+          this.compare = null;
           this.c = c;
         } catch (e) {
           this.$message.error(e.message);
@@ -379,6 +403,38 @@ export default {
 .canvas-wrap img {
   width: 100%;
   display: block;
+}
+.compare-banner {
+  position: absolute;
+  left: 50%;
+  top: 0.6rem;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.compare-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+}
+.compare-strip img {
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.compare-strip img.active {
+  border-color: #14b8a6;
 }
 .zone {
   position: absolute;

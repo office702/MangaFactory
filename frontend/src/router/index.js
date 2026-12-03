@@ -22,6 +22,13 @@ const routes = [
     ],
   },
   {
+    // 全屏，不套导航布局，审核更有沉浸感
+    path: '/play/:id',
+    name: 'CasePlayer',
+    component: () => import('@/views/cases/CasePlayer.vue'),
+    meta: { title: '模拟游戏流程' },
+  },
+  {
     path: '/cards',
     component: Layout,
     children: [{ path: '', name: 'CardList', component: () => import('@/views/cards/CardList.vue'), meta: { title: '病例卡' } }],

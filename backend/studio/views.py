@@ -295,6 +295,21 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Updat
             stats["library"] = import_game_images(Path(settings.HEALTHCAREGAME_DIR), case.code)
         return Response({"case": CaseSerializer(case).data, "stats": stats})
 
+    @action(detail=True, methods=["post"], url_path="use-game-examples")
+    def use_game_examples(self, request, pk=None):
+        """Every shot: its existing healthcaregame pictures -> candidates (skips ones already added)."""
+        from .services.uploads import add_library_candidates, game_examples
+
+        case = self.get_object()
+        lock = str(request.data.get("lock", "")).lower() in ("1", "true", "yes", "on")
+        added = shots = 0
+        for shot in case.shots.all():
+            batch = add_library_candidates(shot, list(game_examples(shot)), lock=lock)
+            if batch is not None:
+                added += batch.n
+                shots += 1
+        return Response({"added": added, "shots": shots})
+
     @action(detail=True, methods=["post"], url_path="compose-all")
     def compose_all(self, request, pk=None):
         case = self.get_object()
@@ -408,9 +423,30 @@ class NodeShotViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"])
     def examples(self, request, pk=None):
         """Existing game pictures for this folder (imported into the library)."""
+        from .services.uploads import game_examples, used_library_ids
+
         shot = self.get_object()
-        qs = LibraryImage.objects.filter(case=shot.case, target_dir=shot.target_dir)
-        return Response(LibraryImageSerializer(qs, many=True).data)
+        used = used_library_ids(shot)
+        data = LibraryImageSerializer(game_examples(shot), many=True).data
+        for row in data:
+            row["used_as_candidate"] = row["id"] in used
+        return Response(data)
+
+    @action(detail=True, methods=["post"], url_path="use-example")
+    def use_example(self, request, pk=None):
+        """A game picture already in the library -> candidate of this shot (so it can be reviewed / finalized)."""
+        from .services.uploads import add_library_candidates
+
+        shot = self.get_object()
+        ids = request.data.get("library_image_ids") or [request.data.get("library_image_id")]
+        libs = list(LibraryImage.objects.filter(id__in=[i for i in ids if i]))
+        if not libs:
+            raise ValidationError({"library_image_id": "素材不存在"})
+        lock = str(request.data.get("lock", "")).lower() in ("1", "true", "yes", "on")
+        batch = add_library_candidates(shot, libs, lock=lock)
+        if batch is None:
+            return Response({"detail": "这些图已经是候选图了"}, status=status.HTTP_200_OK)
+        return Response(GenerationBatchSerializer(batch).data, status=status.HTTP_201_CREATED)
 
 
 class CandidateViewSet(mixins.RetrieveModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):

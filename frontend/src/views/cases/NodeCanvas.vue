@@ -434,7 +434,7 @@
                     <span
                       v-else-if="c.batch_kind === 'upload'"
                       class="mf-chip mf-chip--info cand-tag"
-                    >外部上传</span>
+                    >{{ c.batch_provider === 'healthcaregame' ? '游戏原图' : '外部上传' }}</span>
                   </div>
                 </div>
                 <div
@@ -651,9 +651,29 @@
             :src="l.thumbnail_url"
             loading="lazy"
           >
-          <div class="thumb-cap"><span class="t">{{ l.title.split('/').pop() }}</span><span class="muted">点击提取素材</span></div>
+          <div class="thumb-cap">
+            <span class="t">{{ l.title.split('/').pop() }}</span>
+            <span
+              v-if="l.used_as_candidate"
+              class="mf-chip mf-chip--ok"
+            >已在候选</span>
+            <button
+              v-else
+              class="btn btn-primary btn-xs"
+              title="把这张游戏原图放进这个画面的候选图，可以审核、定稿、导出"
+              @click.stop="useExample(l)"
+            >
+              加入候选
+            </button>
+          </div>
         </div>
       </div>
+      <p
+        v-if="examples && examples.length"
+        class="muted mt-3"
+      >
+        点图片：框出医生 / 器械提取为素材。点「加入候选」：把游戏原图作为这个画面的候选图，和工坊生成的图一起审核、定稿。
+      </p>
       <p
         v-else
         class="muted"
@@ -705,7 +725,7 @@ export default {
     return {
       loading: false, kase: null, shots: [], cands: {}, batches: {}, busy: {}, caseAssets: {},
       showNodeMenu: false, showAssetDrawer: false, running: false, provider: '',
-      reviewId: null, jsonEdit: null, promptView: null, examples: null, previewUrl: '', libId: null,
+      reviewId: null, jsonEdit: null, promptView: null, examples: null, examplesShot: null, previewUrl: '', libId: null,
       ROLE_KIND, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE,
     };
   },
@@ -950,8 +970,19 @@ export default {
         this.running = false;
       }
     },
+    async useExample(l) {
+      try {
+        await api.useExample(this.examplesShot.id, [l.id]);
+        this.$message.success('已加入候选图，可在「⑥ 生成候选」里点开审核、定稿');
+        this.examples = await api.shotExamples(this.examplesShot.id);
+        await this.reloadShots();
+      } catch (e) {
+        this.$message.error(e.message);
+      }
+    },
     async openExamples(s) {
       try {
+        this.examplesShot = s;
         this.examples = await api.shotExamples(s.id);
       } catch (e) {
         this.$message.error(e.message);

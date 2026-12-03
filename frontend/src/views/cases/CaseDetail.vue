@@ -23,6 +23,12 @@
         class="header-actions"
       >
         <button
+          class="primary-action play-action"
+          @click="$router.push({ name: 'CasePlayer', params: { id: kase.id } })"
+        >
+          ▶ 模拟游戏流程
+        </button>
+        <button
           class="primary-action"
           @click="showNeeds"
         >
@@ -76,6 +82,14 @@
               @click="composeAll"
             >
               全部重新拼版
+            </button>
+            <button
+              class="btn btn-sm btn-ghost"
+              :disabled="busy"
+              title="把 healthcaregame 里每个画面已有的图放进候选图，和工坊生成的图一起审核、定稿"
+              @click="useGameExamples"
+            >
+              游戏原图加入候选
             </button>
           </template>
         </div>
@@ -400,6 +414,18 @@ export default {
       if (!ok) return;
       await this.runBusy(() => api.casePlanAll(this.kase.id), '已重新规划');
     },
+    async useGameExamples() {
+      this.busy = true;
+      try {
+        const r = await api.useGameExamples(this.kase.id);
+        this.$message.success(r.added ? `已把 ${r.added} 张游戏原图加入 ${r.shots} 个画面的候选图` : '游戏原图都已经在候选图里了');
+        await this.load();
+      } catch (e) {
+        this.$message.error(e.message);
+      } finally {
+        this.busy = false;
+      }
+    },
     async composeAll() {
       await this.runBusy(() => api.caseComposeAll(this.kase.id), '已重新拼版全部画面');
     },
@@ -442,6 +468,15 @@ export default {
 </script>
 
 <style scoped>
+.play-action {
+  background: #0f172a;
+  color: #fff;
+  border-color: #0f172a;
+}
+.layout-shell.theme-dark .play-action {
+  background: #14b8a6;
+  border-color: #14b8a6;
+}
 .phase-title {
   font-size: 1rem;
   font-weight: 600;

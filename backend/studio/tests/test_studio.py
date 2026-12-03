@@ -263,6 +263,24 @@ class GenerationTests(StudioTestBase):
         bad = SimpleUploadedFile("x.png", b"not an image", content_type="image/png")
         self.assertEqual(self.client.post(f"/api/shots/{shot.id}/upload/", {"images": [bad]}).status_code, 400)
 
+    def test_game_pictures_become_candidates(self):
+        import_game_images(self.game, "demo-case")
+        q = self.shock_question()
+        ex = self.client.get(f"/api/shots/{q.id}/examples/").json()
+        self.assertEqual(len(ex), 1)
+        self.assertFalse(ex[0]["used_as_candidate"])
+        res = self.client.post(f"/api/shots/{q.id}/use-example/", {"library_image_id": ex[0]["id"]}, content_type="application/json")
+        self.assertEqual(res.status_code, 201, res.content)
+        cand = q.candidates.get()
+        self.assertEqual(cand.batch.provider, "healthcaregame")
+        self.assertTrue(self.client.get(f"/api/shots/{q.id}/examples/").json()[0]["used_as_candidate"])
+        # case-wide: the shot above is skipped, the other folders with pictures are added once
+        r1 = self.client.post(f"/api/cases/{self.case.id}/use-game-examples/", {}, content_type="application/json").json()
+        r2 = self.client.post(f"/api/cases/{self.case.id}/use-game-examples/", {}, content_type="application/json").json()
+        self.assertGreaterEqual(r1["added"], 1)
+        self.assertEqual(r2["added"], 0)
+        self.assertEqual(q.candidates.count(), 1)
+
     def test_import_shot_images_by_game_folders(self):
         from django.core.management import call_command
 
