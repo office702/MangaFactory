@@ -136,6 +136,15 @@
             <div class="ui-chip-block ui-action-chip">
               <button
                 class="btn btn-ghost btn-sm"
+                title="节点改名、换阶段、前移后移、删除节点"
+                @click="nodeSettingsOpen = true"
+              >
+                ⚙ 节点设置
+              </button>
+            </div>
+            <div class="ui-chip-block ui-action-chip">
+              <button
+                class="btn btn-ghost btn-sm"
                 title="按游戏流程逐张查看（可开模拟游戏界面）"
                 @click="$router.push({ name: 'CasePlayer', params: { id: kase.id }, query: { shot: node.shots[0].id } })"
               >
@@ -714,6 +723,16 @@
       @deleted="onShotDeleted"
     />
 
+    <node-settings
+      v-if="kase"
+      :open="nodeSettingsOpen"
+      :case-id="kase.id"
+      :node="node"
+      @close="nodeSettingsOpen = false"
+      @changed="onNodeChanged"
+      @deleted="$router.push({ name: 'CaseDetail', params: { id: kase.id } })"
+    />
+
     <library-dialog
       :item-id="libId"
       @close="libId = null"
@@ -745,6 +764,7 @@ import ReviewDialog from '@/components/studio/ReviewDialog.vue';
 import BatchProgress from '@/components/studio/BatchProgress.vue';
 import LibraryDialog from '@/components/studio/LibraryDialog.vue';
 import ShotEditor from '@/components/studio/ShotEditor.vue';
+import NodeSettings from '@/components/studio/NodeSettings.vue';
 import { groupNodes, qLabel, ROLE_KIND, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE } from '@/utils/labels';
 
 const COL = { desc: 0, spec: 420, draft: 780, gen: 1180, lock: 1580 };
@@ -753,12 +773,12 @@ const ROW_H = 400;
 
 export default {
   name: 'NodeCanvas',
-  components: { LoadingContainer, FlowCanvas, BaseNode, ModalShell, ReviewDialog, BatchProgress, LibraryDialog, ShotEditor },
+  components: { LoadingContainer, FlowCanvas, BaseNode, ModalShell, ReviewDialog, BatchProgress, LibraryDialog, ShotEditor, NodeSettings },
   data() {
     return {
       loading: false, kase: null, shots: [], cands: {}, batches: {}, busy: {}, caseAssets: {},
       showNodeMenu: false, showAssetDrawer: false, running: false, provider: '',
-      reviewId: null, jsonEdit: null, promptView: null, examples: null, examplesShot: null, previewUrl: '', libId: null, editorOpen: false, editorShot: null,
+      reviewId: null, jsonEdit: null, promptView: null, examples: null, examplesShot: null, previewUrl: '', libId: null, editorOpen: false, editorShot: null, nodeSettingsOpen: false,
       ROLE_KIND, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE,
     };
   },
@@ -1017,6 +1037,14 @@ export default {
       if (this.node && shot.node_order !== this.node.order) {
         this.editorOpen = false;
         this.$router.push({ name: 'NodeCanvas', params: { id: this.kase.id, order: shot.node_order } });
+      }
+    },
+    async onNodeChanged(order) {
+      this.shots = await api.shots(this.$route.params.id);
+      if (String(order) !== String(this.$route.params.order)) {
+        this.$router.replace({ name: 'NodeCanvas', params: { id: this.kase.id, order } });
+      } else {
+        await this.loadCandidates();
       }
     },
     async onShotDeleted() {

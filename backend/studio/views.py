@@ -318,6 +318,34 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Updat
             shot = compose_shot(shot, relayout=True)
         return Response(NodeShotSerializer(shot).data, status=status.HTTP_201_CREATED)
 
+    @action(detail=True, methods=["post"], url_path="update-node")
+    def update_node(self, request, pk=None):
+        """Rename a node / change its phase or scene type (optionally renaming the game folder too)."""
+        from .services import shots as shot_ops
+
+        case = self.get_object()
+        d = request.data
+        order = shot_ops.update_node(
+            case, _int(d.get("node_order")), node_name=d.get("node_name"), phase=d.get("phase") or None,
+            scene_key=d.get("scene_key"), rename_folder=str(d.get("rename_folder", "")).lower() in ("1", "true", "yes", "on"),
+        )
+        return Response({"node_order": order, "node_dir": shot_ops.node_dir_of(case, order)})
+
+    @action(detail=True, methods=["post"], url_path="move-node")
+    def move_node(self, request, pk=None):
+        from .services import shots as shot_ops
+
+        case = self.get_object()
+        direction = -1 if str(request.data.get("direction")) in ("-1", "up") else 1
+        return Response({"node_order": shot_ops.move_node(case, _int(request.data.get("node_order")), direction)})
+
+    @action(detail=True, methods=["post"], url_path="delete-node")
+    def delete_node(self, request, pk=None):
+        from .services import shots as shot_ops
+
+        case = self.get_object()
+        return Response({"deleted": shot_ops.delete_node(case, _int(request.data.get("node_order")))})
+
     @action(detail=True, methods=["post"], url_path="use-game-examples")
     def use_game_examples(self, request, pk=None):
         """Every shot: its existing healthcaregame pictures -> candidates (skips ones already added)."""
@@ -391,15 +419,19 @@ class NodeShotViewSet(viewsets.ModelViewSet):
         raise ValidationError("画面由病例导入生成")
 
     def perform_destroy(self, instance):
-        # take the shot's own picture files with it (media is kept in git, so no orphans)
-        files = [instance.draft_image] + [f for c in instance.candidates.all() for f in (c.image, c.transparent_image, c.thumbnail)]
-        names = [(f.storage, f.name) for f in files if f]
-        instance.delete()
-        for storage, name in names:
-            try:
-                storage.delete(name)
-            except OSError:
-                pass
+        from .services.shots import delete_shot_files
+
+        delete_shot_files(instance)
+
+    @action(detail=True, methods=["post"])
+    def relocate(self, request, pk=None):
+        """Move a question / extra scene into another node and/or rename its folder."""
+        from .services.shots import relocate_shot
+
+        d = request.data
+        shot = relocate_shot(self.get_object(), node_order=_int(d.get("node_order")) if d.get("node_order") not in (None, "") else None,
+                             folder=d.get("folder") or None)
+        return Response(NodeShotSerializer(shot).data)
 
     def perform_update(self, serializer):
         shot = serializer.save()

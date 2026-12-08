@@ -274,6 +274,49 @@ class GenerationTests(StudioTestBase):
         node_ids = {lib.id for lib in uploads.game_examples(node)}
         self.assertTrue(q_ids & node_ids, "the shared picture should be offered for both shots")
 
+    def test_manage_nodes_and_relocate_shots(self):
+        api = lambda path, body: self.client.post(f"/api/cases/{self.case.id}/{path}/", body, content_type="application/json")
+        a = api("add-shot", {"kind": "node", "phase": "术中", "node_name": "拔管"}).json()
+        b = api("add-shot", {"kind": "node", "phase": "术中", "node_name": "复苏室"}).json()
+        q = api("add-shot", {"kind": "question", "node_order": a["node_order"], "question_number": 20, "question_text": "拔管条件"}).json()
+        # rename the node and its folder; the question inside follows
+        r = api("update-node", {"node_order": a["node_order"], "node_name": "气管拔管", "rename_folder": True})
+        self.assertEqual(r.status_code, 200, r.content)
+        q_now = NodeShot.objects.get(pk=q["id"])
+        self.assertTrue(q_now.target_dir.startswith(r.json()["node_dir"] + "/"), q_now.target_dir)
+        self.assertTrue(r.json()["node_dir"].endswith("-气管拔管"))
+        self.assertEqual(q_now.node_name, "气管拔管")
+        # move: a is before b in 术中; moving a later swaps their order
+        r = api("move-node", {"node_order": a["node_order"], "direction": "down"})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()["node_order"], b["node_order"])
+        self.assertEqual(NodeShot.objects.get(pk=b["id"]).node_order, a["node_order"])
+        # a is now the last 术中 node: it cannot go further down; b (now first of the two) can
+        self.assertEqual(api("move-node", {"node_order": b["node_order"], "direction": "down"}).status_code, 400)
+        self.assertEqual(api("move-node", {"node_order": NodeShot.objects.get(pk=b["id"]).node_order, "direction": "down"}).status_code, 200)
+        # change phase: folder moves under 3-术后
+        order = NodeShot.objects.get(pk=a["id"]).node_order
+        r = api("update-node", {"node_order": order, "phase": "术后"})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()["node_dir"].startswith("3-术后/"))
+        self.assertEqual(NodeShot.objects.get(pk=q["id"]).phase, "术后")
+        # relocate the question into node b and rename its folder (keeps the q20- prefix)
+        r = self.client.post(f"/api/shots/{q['id']}/relocate/", {"node_order": NodeShot.objects.get(pk=b["id"]).node_order, "folder": "拔管指征"}, content_type="application/json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()["target_dir"].endswith("/q20-拔管指征"))
+        self.assertEqual(r.json()["node_name"], "复苏室")
+        # a node picture cannot be moved into another node
+        r = self.client.post(f"/api/shots/{b['id']}/relocate/", {"node_order": NodeShot.objects.get(pk=a["id"]).node_order}, content_type="application/json")
+        self.assertEqual(r.status_code, 400)
+        # delete node b with its question
+        count = self.case.shots.count()
+        r = api("delete-node", {"node_order": NodeShot.objects.get(pk=b["id"]).node_order})
+        self.assertEqual(r.json()["deleted"], 2)
+        self.assertEqual(self.case.shots.count(), count - 2)
+        # edit case info
+        r = self.client.patch(f"/api/cases/{self.case.id}/", {"title": "新标题", "patient_summary": "女性，40 岁"}, content_type="application/json")
+        self.assertEqual((r.status_code, r.json()["title"]), (200, "新标题"))
+
     def test_add_edit_and_delete_hand_made_shots(self):
         post = lambda body: self.client.post(f"/api/cases/{self.case.id}/add-shot/", body, content_type="application/json")
         before = self.case.shots.count()

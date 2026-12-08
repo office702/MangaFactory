@@ -180,9 +180,58 @@
         </template>
 
         <template v-else>
-          <p class="muted">
-            游戏目录：<code>{{ shot.target_dir }}</code>（导出到这里；建好后不能改）
-          </p>
+          <div class="block">
+            <div class="block-head">
+              <b>位置</b>
+              <span class="muted">游戏目录：<code>{{ current.target_dir }}</code></span>
+            </div>
+            <template v-if="isMainShot">
+              <p class="muted">
+                这是节点画面，目录跟着节点走：改节点名、换阶段、前后移动、删除整个节点，请用画布顶部的「⚙ 节点设置」。
+              </p>
+            </template>
+            <div
+              v-else
+              class="form-grid"
+            >
+              <label class="field">
+                <span>所属节点（移到别的节点）</span>
+                <select
+                  v-model.number="loc.node_order"
+                  class="select select-bordered select-sm"
+                >
+                  <option
+                    v-for="n in nodes"
+                    :key="n.order"
+                    :value="n.order"
+                  >{{ n.phase }} · {{ n.node_name }}</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>目录名</span>
+                <input
+                  v-model="loc.folder"
+                  class="input input-bordered input-sm"
+                >
+              </label>
+              <div class="field loc-btn">
+                <span>&nbsp;</span>
+                <button
+                  class="btn btn-sm"
+                  :disabled="busy || !locChanged"
+                  @click="relocate"
+                >
+                  移动 / 改名
+                </button>
+              </div>
+            </div>
+            <p
+              v-if="!isMainShot && !String(current.node_key || '').startsWith('custom')"
+              class="muted"
+            >
+              这个画面来自游戏：改目录名或移到别的节点后，导出位置会和游戏原目录不一致。
+            </p>
+          </div>
           <div class="form-grid">
             <label
               v-if="shot.question_number"
@@ -503,7 +552,7 @@ export default {
   data() {
     return {
       tab: 'basic', busy: false, KINDS, CAMERA_NAMES,
-      form: {}, basic: {}, spec: { characters: [], items: [] }, mustShow: '', mustNot: '', jsonText: '',
+      form: {}, basic: {}, loc: {}, spec: { characters: [], items: [] }, mustShow: '', mustNot: '', jsonText: '',
       presets: [], sceneAssets: [], charAssets: [], itemAssets: [], addItemCode: '', current: null,
     };
   },
@@ -524,6 +573,13 @@ export default {
         this.$set(this.spec, 'location', code || '');
         this.$set(this.spec, 'scene_state', variant || '');
       },
+    },
+    isMainShot() {
+      return !!this.current && this.current.target_dir.split('/').length <= 2;
+    },
+    locChanged() {
+      if (!this.current) return false;
+      return this.loc.node_order !== this.current.node_order || (this.loc.folder || '') !== this.current.target_dir.split('/').pop();
     },
     itemChoices() {
       const have = new Set(this.spec.items.map((i) => i.code));
@@ -580,6 +636,7 @@ export default {
       }
     },
     loadShot(s) {
+      this.loc = { node_order: s.node_order, folder: s.target_dir.split('/').pop() };
       this.basic = {
         question_number: s.question_number, question_text: s.question_text, description: s.description,
         scene_key: s.scene_key, mirror: s.mirror,
@@ -687,6 +744,23 @@ export default {
         this.busy = false;
       }
     },
+    async relocate() {
+      this.busy = true;
+      try {
+        const body = {};
+        if (this.loc.node_order !== this.current.node_order) body.node_order = this.loc.node_order;
+        if (this.loc.folder !== this.current.target_dir.split('/').pop()) body.folder = this.loc.folder;
+        const shot = await api.relocateShot(this.current.id, body);
+        this.current = shot;
+        this.loadShot(shot);
+        this.$message.success(`已移到 ${shot.target_dir}`);
+        this.$emit('saved', shot);
+      } catch (e) {
+        this.$message.error(e.message);
+      } finally {
+        this.busy = false;
+      }
+    },
     async remove() {
       const ok = await this.$confirm(`确定删除画面「${this.shotLabel}」吗？它的候选图和定稿图会一起删除，此操作不可恢复。`, '删除画面', { tone: 'danger', confirmText: '删除' });
       if (!ok) return;
@@ -776,6 +850,9 @@ export default {
   margin-left: 0.35rem;
   cursor: pointer;
   color: #b91c1c;
+}
+.loc-btn {
+  justify-content: flex-end;
 }
 .danger-zone {
   display: flex;

@@ -30,6 +30,12 @@
         </button>
         <button
           class="primary-action"
+          @click="openInfo"
+        >
+          编辑病例
+        </button>
+        <button
+          class="primary-action"
           @click="showNeeds"
         >
           资产需求
@@ -161,6 +167,28 @@
                 </div>
                 <div class="card-footer">
                   <span class="meta-time">{{ n.shots[0].target_dir.split('/').slice(0, 2).join('/') }}</span>
+                  <div class="project-card-actions">
+                    <button
+                      class="project-card-action"
+                      title="和本阶段前一个节点交换顺序"
+                      @click.stop="moveNode(n, -1)"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      class="project-card-action"
+                      title="和本阶段后一个节点交换顺序"
+                      @click.stop="moveNode(n, 1)"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      class="project-card-action"
+                      @click.stop="settingsNode = n"
+                    >
+                      设置
+                    </button>
+                  </div>
                 </div>
               </article>
             </div>
@@ -257,6 +285,80 @@
       @saved="load"
     />
 
+    <node-settings
+      v-if="kase"
+      :open="!!settingsNode"
+      :case-id="kase.id"
+      :node="settingsNode"
+      @close="settingsNode = null"
+      @changed="load"
+      @deleted="load"
+    />
+
+    <modal-shell
+      :open="!!info"
+      title="编辑病例信息"
+      width="640px"
+      @close="info = null"
+    >
+      <template v-if="info">
+        <div class="form-grid">
+          <label class="field">
+            <span>病例名称</span>
+            <input
+              v-model="info.title"
+              class="input input-bordered input-sm"
+            >
+          </label>
+          <label class="field">
+            <span>手术名称</span>
+            <input
+              v-model="info.surgery"
+              class="input input-bordered input-sm"
+            >
+          </label>
+          <label class="field">
+            <span>题目类型（手术类型）</span>
+            <select
+              v-model="info.topic_type"
+              class="select select-bordered select-sm"
+            >
+              <option
+                v-for="t in $store.state.studio.topicTypes"
+                :key="t.id"
+                :value="t.id"
+              >{{ t.name }}</option>
+            </select>
+          </label>
+        </div>
+        <label class="field mt-3">
+          <span>患者描述（性别、年龄、体型等，会写进提示词）</span>
+          <textarea
+            v-model="info.patient_summary"
+            class="textarea textarea-bordered textarea-sm"
+            rows="3"
+          />
+        </label>
+        <p class="muted mt-2">
+          病例编号 <code>{{ kase.code }}</code> 是导出目录名，不能改。换题目类型后，画面用「全部按模板重新规划」才会按新模板生成。
+        </p>
+        <div class="modal-action">
+          <button
+            class="btn"
+            @click="info = null"
+          >
+            取消
+          </button>
+          <button
+            class="btn btn-primary"
+            @click="saveInfo"
+          >
+            保存
+          </button>
+        </div>
+      </template>
+    </modal-shell>
+
     <modal-shell
       :open="needs !== null"
       title="资产需求（先把出现次数多的资产定稿）"
@@ -338,15 +440,16 @@ import api from '@/api/studio';
 import LoadingContainer from '@/components/common/LoadingContainer.vue';
 import ModalShell from '@/components/studio/ModalShell.vue';
 import ShotEditor from '@/components/studio/ShotEditor.vue';
+import NodeSettings from '@/components/studio/NodeSettings.vue';
 import { groupNodes, PHASE_ORDER, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE } from '@/utils/labels';
 
 export default {
   name: 'CaseDetail',
-  components: { LoadingContainer, ModalShell, ShotEditor },
+  components: { LoadingContainer, ModalShell, ShotEditor, NodeSettings },
   data() {
     return {
       loading: false, busy: false, kase: null, shots: [], chars: [], casting: {},
-      tab: this.$route.query.tab === 'cast' ? 'cast' : 'nodes', needs: null, card: null, editorOpen: false,
+      tab: this.$route.query.tab === 'cast' ? 'cast' : 'nodes', needs: null, card: null, editorOpen: false, settingsNode: null, info: null,
       SCOPE_LABEL, STATUS_LABEL, STATUS_TONE,
     };
   },
@@ -431,6 +534,29 @@ export default {
       const ok = await this.$confirm('按模板重新规划全部画面？已手工修改的规格会被覆盖。', '重新规划', { tone: 'warning' });
       if (!ok) return;
       await this.runBusy(() => api.casePlanAll(this.kase.id), '已重新规划');
+    },
+    async moveNode(n, direction) {
+      try {
+        await api.moveNode(this.kase.id, n.order, direction);
+        await this.load();
+      } catch (e) {
+        this.$message.error(e.message);
+      }
+    },
+    openInfo() {
+      const k = this.kase;
+      this.info = { title: k.title, surgery: k.surgery, topic_type: k.topic_type, patient_summary: k.patient_summary };
+    },
+    async saveInfo() {
+      try {
+        await api.saveCase(this.kase.id, this.info);
+        this.$message.success('病例信息已保存');
+        this.info = null;
+        await this.load();
+        this.$store.dispatch('studio/refreshCases');
+      } catch (e) {
+        this.$message.error(e.message);
+      }
     },
     async useGameExamples() {
       this.busy = true;
