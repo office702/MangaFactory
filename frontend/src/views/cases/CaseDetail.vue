@@ -70,6 +70,12 @@
           <span class="grow" />
           <template v-if="tab === 'nodes'">
             <button
+              class="btn btn-sm btn-primary"
+              @click="editorOpen = true"
+            >
+              ＋ 新增画面 / 节点
+            </button>
+            <button
               class="btn btn-sm btn-ghost"
               :disabled="busy"
               @click="planAll"
@@ -240,6 +246,17 @@
       </template>
     </loading-container>
 
+    <shot-editor
+      v-if="kase"
+      :open="editorOpen"
+      :case-id="kase.id"
+      :shots="shots"
+      :nodes="nodes"
+      :casting="kase.casting || {}"
+      @close="editorOpen = false; load()"
+      @saved="load"
+    />
+
     <modal-shell
       :open="needs !== null"
       title="资产需求（先把出现次数多的资产定稿）"
@@ -320,15 +337,16 @@ import { mapGetters } from 'vuex';
 import api from '@/api/studio';
 import LoadingContainer from '@/components/common/LoadingContainer.vue';
 import ModalShell from '@/components/studio/ModalShell.vue';
+import ShotEditor from '@/components/studio/ShotEditor.vue';
 import { groupNodes, PHASE_ORDER, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE } from '@/utils/labels';
 
 export default {
   name: 'CaseDetail',
-  components: { LoadingContainer, ModalShell },
+  components: { LoadingContainer, ModalShell, ShotEditor },
   data() {
     return {
       loading: false, busy: false, kase: null, shots: [], chars: [], casting: {},
-      tab: this.$route.query.tab === 'cast' ? 'cast' : 'nodes', needs: null, card: null,
+      tab: this.$route.query.tab === 'cast' ? 'cast' : 'nodes', needs: null, card: null, editorOpen: false,
       SCOPE_LABEL, STATUS_LABEL, STATUS_TONE,
     };
   },

@@ -25,7 +25,8 @@ export function groupNodes(shots) {
   });
   const nodes = Array.from(map.values());
   nodes.forEach((n) => {
-    n.shots.sort((a, b) => (a.question_number || 0) - (b.question_number || 0));
+    // 节点画面（目录最短）在前，其次是补充场景，再按题号
+    n.shots.sort((a, b) => (a.question_number || 0) - (b.question_number || 0) || a.target_dir.length - b.target_dir.length);
     const main = n.shots.find((s) => !s.question_number) || n.shots[0];
     n.node_name = main.node_name;
     n.cover = (main.locked_candidates[0] || {}).thumbnail_url || main.draft_url

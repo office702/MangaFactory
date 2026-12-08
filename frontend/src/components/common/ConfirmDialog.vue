@@ -167,7 +167,7 @@ export default {
 .confirm-dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: 3000;
+  z-index: 4000; /* 高于工坊弹窗（3000），从弹窗里发起的确认才看得见 */
   display: flex;
   align-items: center;
   justify-content: center;

@@ -295,6 +295,29 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Updat
             stats["library"] = import_game_images(Path(settings.HEALTHCAREGAME_DIR), case.code)
         return Response({"case": CaseSerializer(case).data, "stats": stats})
 
+    @action(detail=True, methods=["post"], url_path="add-shot")
+    def add_shot(self, request, pk=None):
+        """Hand-made shot: new node / question / extra scene; its spec comes from the template, a copy or the body."""
+        from .services.shots import create_shot
+
+        case = self.get_object()
+        d = request.data
+        copy_from = None
+        if d.get("copy_from"):
+            copy_from = NodeShot.objects.filter(pk=d["copy_from"]).first()
+            if copy_from is None:
+                raise ValidationError({"copy_from": "要复制的画面不存在"})
+        shot = create_shot(
+            case, kind=d.get("kind") or "question", phase=d.get("phase") or "", node_order=d.get("node_order"),
+            node_name=d.get("node_name") or "", scene_key=d.get("scene_key") or "",
+            question_number=d.get("question_number"), question_text=d.get("question_text") or "",
+            description=d.get("description") or "", folder=d.get("folder") or "", copy_from=copy_from,
+            spec=d.get("spec") if isinstance(d.get("spec"), dict) else None,
+        )
+        if d.get("compose", True):
+            shot = compose_shot(shot, relayout=True)
+        return Response(NodeShotSerializer(shot).data, status=status.HTTP_201_CREATED)
+
     @action(detail=True, methods=["post"], url_path="use-game-examples")
     def use_game_examples(self, request, pk=None):
         """Every shot: its existing healthcaregame pictures -> candidates (skips ones already added)."""
@@ -352,7 +375,7 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Updat
 
 class NodeShotViewSet(viewsets.ModelViewSet):
     serializer_class = NodeShotSerializer
-    http_method_names = ["get", "patch", "post", "head", "options"]
+    http_method_names = ["get", "patch", "post", "delete", "head", "options"]
 
     def get_queryset(self):
         qs = NodeShot.objects.select_related("case")
@@ -366,6 +389,17 @@ class NodeShotViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         raise ValidationError("画面由病例导入生成")
+
+    def perform_destroy(self, instance):
+        # take the shot's own picture files with it (media is kept in git, so no orphans)
+        files = [instance.draft_image] + [f for c in instance.candidates.all() for f in (c.image, c.transparent_image, c.thumbnail)]
+        names = [(f.storage, f.name) for f in files if f]
+        instance.delete()
+        for storage, name in names:
+            try:
+                storage.delete(name)
+            except OSError:
+                pass
 
     def perform_update(self, serializer):
         shot = serializer.save()
@@ -515,6 +549,10 @@ def meta(request):
         "role_categories": seed_data.ROLE_CATEGORIES,
         "poses": {k: v[0] for k, v in seed_data.POSES.items()},
         "cameras": {k: prompt_builder.CAMERA_TEXT.get(k, k) for k in CAMERA_PRESETS},
+        "scene_keys": {
+            "ward": "病房", "preparation": "麻醉准备（空手术室）", "office": "办公室讨论", "entry": "入室",
+            "induction": "麻醉诱导", "surgery": "手术中", "bloodloss": "术中出血", "shock": "休克 / 危急", "icu": "ICU",
+        },
     })
 
 

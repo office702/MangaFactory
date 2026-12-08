@@ -274,6 +274,43 @@ class GenerationTests(StudioTestBase):
         node_ids = {lib.id for lib in uploads.game_examples(node)}
         self.assertTrue(q_ids & node_ids, "the shared picture should be offered for both shots")
 
+    def test_add_edit_and_delete_hand_made_shots(self):
+        post = lambda body: self.client.post(f"/api/cases/{self.case.id}/add-shot/", body, content_type="application/json")
+        before = self.case.shots.count()
+        # a new node in 术中, placed after the existing 术中 nodes
+        r = post({"kind": "node", "phase": "术中", "node_name": "气管拔管", "scene_key": "icu"})
+        self.assertEqual(r.status_code, 201, r.content)
+        node = r.json()
+        self.assertTrue(node["target_dir"].startswith("2-术中/") and node["target_dir"].endswith("-气管拔管"), node["target_dir"])
+        self.assertTrue(node["spec"].get("location"), "spec drafted from the template")
+        self.assertTrue(node["draft_url"], "collage drafted right away")
+        # a question inside it; the folder name comes from the question text
+        r = post({"kind": "question", "node_order": node["node_order"], "question_number": 17, "question_text": "拔管指征有哪些？请说明理由"})
+        self.assertEqual(r.status_code, 201, r.content)
+        q = r.json()
+        self.assertEqual(q["target_dir"], node["target_dir"] + "/q17-拔管指征有哪些")
+        self.assertEqual((q["phase"], q["node_name"], q["question_number"]), ("术中", "气管拔管", 17))
+        # an extra scene copied from the question keeps its spec
+        r = post({"kind": "scene", "node_order": node["node_order"], "folder": "拔管后面罩吸氧", "copy_from": q["id"]})
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(r.json()["spec"]["camera"], q["spec"]["camera"])
+        # same folder twice -> refused
+        self.assertEqual(post({"kind": "scene", "node_order": node["node_order"], "folder": "拔管后面罩吸氧"}).status_code, 400)
+        self.assertEqual(post({"kind": "question", "node_order": node["node_order"]}).status_code, 400)
+        self.assertEqual(self.case.shots.count(), before + 3)
+        # structured spec edit re-matches the assets
+        spec = {**q["spec"], "characters": [{"role": "patient", "pose": "icu_intubated"}], "items": [{"code": "hemostat"}]}
+        r = self.client.patch(f"/api/shots/{q['id']}/", {"spec": spec}, content_type="application/json")
+        self.assertEqual(r.status_code, 200, r.content)
+        codes = {row["code"] for row in r.json()["reference_plan"]}
+        self.assertIn("hemostat", codes)
+        # delete (its draft picture goes too)
+        draft = NodeShot.objects.get(pk=q["id"]).draft_image.path
+        self.assertTrue(Path(draft).exists())
+        self.assertEqual(self.client.delete(f"/api/shots/{q['id']}/").status_code, 204)
+        self.assertFalse(Path(draft).exists())
+        self.assertEqual(self.case.shots.count(), before + 2)
+
     def test_game_pictures_become_candidates(self):
         import_game_images(self.game, "demo-case")
         q = self.shock_question()

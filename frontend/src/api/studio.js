@@ -148,6 +148,8 @@ export default {
 
   shots: (caseId) => get('shots/', { case: caseId }),
   shot: (id) => get(`shots/${id}/`),
+  addShot: (caseId, body) => post(`cases/${caseId}/add-shot/`, body),
+  deleteShot: (id) => del(`shots/${id}/`),
   saveShot: (id, body) => patch(`shots/${id}/`, body),
   planShot: (id, reset) => post(`shots/${id}/plan/`, { reset }),
   composeShot: (id, relayout) => post(`shots/${id}/compose/`, { relayout }),
