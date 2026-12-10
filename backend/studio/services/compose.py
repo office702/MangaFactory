@@ -147,6 +147,13 @@ def render_draft(shot: NodeShot) -> bytes:
 def compose_shot(shot: NodeShot, relayout: bool = False) -> NodeShot:
     if relayout or not shot.layout:
         shot.layout = auto_layout(shot)
+    old = shot.draft_image.name if shot.draft_image else ""
     save_image_field(shot.draft_image, render_draft(shot), f"draft-{shot.id}.png")
     shot.save(update_fields=["layout", "draft_image"])
+    if old and old != shot.draft_image.name:
+        # media is kept in git: don't leave the replaced draft behind as an orphan file
+        try:
+            shot.draft_image.storage.delete(old)
+        except OSError:
+            pass
     return shot
