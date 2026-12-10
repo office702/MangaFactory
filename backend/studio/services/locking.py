@@ -9,6 +9,13 @@ from .images import read_field, save_image_field, suffix_of
 from .postprocess import remove_background
 
 
+def _clear_redraw_tag(asset: Asset):
+    """A new anchor picture answers the 需重新出图 flag set by sync_seed_assets."""
+    if "需重新出图" in (asset.tags or []):
+        asset.tags = [t for t in asset.tags if t != "需重新出图"]
+        asset.save(update_fields=["tags"])
+
+
 def _refresh_plans(asset: Asset):
     """Shots keep a snapshot of their asset match; re-match the ones that use this asset so statuses stay current."""
     from .planner import plan_shot
@@ -47,6 +54,7 @@ def lock_asset_candidate(candidate: Candidate) -> Asset:
     asset.save()
     asset.candidates.exclude(pk=candidate.pk).update(locked=False)
     Candidate.objects.filter(pk=candidate.pk).update(locked=True)
+    _clear_redraw_tag(asset)
     _mark_dependents_stale(asset)
     _refresh_plans(asset)
     return asset
@@ -66,6 +74,7 @@ def lock_asset_from_library(asset: Asset, lib: LibraryImage) -> Asset:
     asset.save()
     asset.references.add(lib)
     asset.candidates.update(locked=False)
+    _clear_redraw_tag(asset)
     _mark_dependents_stale(asset)
     _refresh_plans(asset)
     return asset

@@ -126,7 +126,8 @@ for _a in ACTORS:
 ETT_NOTES = (
     "一根细的透明经口气管导管从患者画面右侧口角引出，而不是从门牙正中伸出\n"
     "白色胶布横贴双颊固定导管\n"
-    "导管接白色弯接头、浅青色湿热交换过滤器和透明波纹呼吸回路\n"
+    "导管口端接透明可伸缩波纹延长管（蓝色接头），再接绿色半透明人工鼻（湿热交换过滤器）和透明波纹呼吸回路\n"
+    "导管旁有白色牙垫，与导管一起用胶布固定\n"
     "患者自然闭眼，眼部不贴护眼贴、不覆盖蓝色或绿色物品"
 )
 
@@ -152,10 +153,23 @@ ITEMS = [
     _item("lab_reports", "化验单", "document", "一叠化验单和输血记录，内容不可读", "small"),
     _item("ct_monitor", "阅片电脑屏", "document", "桌上的电脑显示器，显示模糊的腹部 CT 影像，没有文字", "medium", "影像模糊、无文字"),
     # airway
-    _item("video_laryngoscope", "可视喉镜", "airway", "手持式可视喉镜，黑色手柄，顶部小屏幕，一次性透明镜片", "medium", "镜片弯曲方向朝下，屏幕朝向操作者"),
+    _item("video_laryngoscope", "可视喉镜", "airway",
+          "手持式可视喉镜：香槟金 / 枪灰色金属质感手柄，手柄末端连接一块灰色方形显示屏（屏幕黑屏），"
+          "另一端为深色金属弧形镜片、镜片尖端有小镜头（也可换透明一次性镜片）", "medium",
+          "镜片弯曲方向朝下进入口腔，显示屏在操作者一侧、朝向操作者\n手柄和镜片是一体的硬质器械，不是软管"),
     _item("ett", "经口气管导管", "airway", "细的透明 PVC 经口气管导管，带蓝色指示球囊和 15mm 白色接头", "small", "导管为透明材质，套囊位于远端"),
-    _item("hme_filter", "湿热交换过滤器", "airway", "浅青色半透明湿热交换过滤器（HME），两端为标准接口", "small"),
+    _item("hme_filter", "湿热交换过滤器（人工鼻）", "airway",
+          "绿色半透明圆盘状人工鼻（湿热交换过滤器），中间可见白色滤芯，两端为透明标准接口，侧面有白色采样口", "small",
+          "颜色为绿色半透明（不是蓝色）"),
     _item("breathing_circuit", "呼吸回路", "airway", "透明波纹螺纹管呼吸回路，Y 形接头", "medium"),
+    _item("catheter_mount", "可伸缩波纹延长管", "airway",
+          "短段透明可伸缩波纹延长管，一端为蓝色透明接头，另一端带蓝色透明三通，连接在气管导管和人工鼻之间", "small"),
+    _item("face_mask", "麻醉面罩", "airway",
+          "成人麻醉面罩：透明罩体，蓝色充气垫圈，罩顶有蓝色四爪挂钩环和标准接口", "small",
+          "面罩扣住口鼻，充气垫圈贴合面部"),
+    _item("lma", "喉罩", "airway", "喉罩气道导管：肉粉色硅胶罩体，透明通气管和充气小管", "small"),
+    _item("bite_block", "牙垫", "airway", "白色塑料牙垫，扁长形小块", "small", "放在上下牙之间、气管导管一侧"),
+    _item("reservoir_bag", "储气囊", "airway", "绿色橡胶储气囊（呼吸球囊），开口端为白色接头", "small"),
     # infusion / drugs
     _item("iv_stand", "输液架与液体", "infusion", "不锈钢输液架，挂着一袋透明晶体液和输液器", "large"),
     _item("three_way_stopcock", "静脉三通", "infusion", "蓝白色静脉输液三通阀，连接透明输液管", "small"),
@@ -166,14 +180,26 @@ ITEMS = [
     _item("vials_ampoules", "药瓶与安瓿", "infusion", "几支贴空白标签的玻璃药瓶和安瓿", "small", "药瓶标签空白，不出现药名"),
     _item("glucose_bag", "葡萄糖液体", "infusion", "一袋新挂上的透明葡萄糖输液袋", "small"),
     _item("infusion_pump", "输液泵组", "infusion", "床旁立柱上的多台输液泵，屏幕黑屏", "large"),
-    _item("fluid_warmer", "加温输液装置", "infusion", "白色加温输液器，管路穿过加温槽", "medium"),
+    _item("fluid_warmer", "加温输液装置", "infusion",
+          "落地式输液加温仪：灰白色方形主机安装在带万向轮的立柱底座上，侧面有透明储液仓，正面有小屏幕（黑屏），"
+          "透明加温管路从机身引出", "large", "机身上不出现可读的品牌文字"),
+    _item("forced_air_warmer", "充气式升温仪", "infusion",
+          "充气式医用升温仪：深蓝色主机带小操作面板（屏幕黑屏），白色粗波纹送风管，主机放在带轮的不锈钢圆凳上", "large",
+          "送风管连接到盖在患者身上的升温毯（如画面中有患者）"),
+    _item("ultrasound_machine", "便携超声机", "monitoring",
+          "推车式便携超声机：黑色笔记本式主机和键盘，下方带探头架和线缆，屏幕黑屏", "large"),
     # blood
     _item("blood_bag", "红细胞悬液血袋", "blood_product", "深红色红细胞悬液血袋，标签空白", "small", "血袋标签不可出现可读文字"),
     _item("plasma_bag", "血浆袋", "blood_product", "淡黄色新鲜冰冻血浆袋，标签空白", "small"),
-    _item("blood_warmer", "加温输血装置", "blood_product", "加温输血器，红色管路穿过加温模块", "medium"),
+    _item("blood_warmer", "加温输血装置", "blood_product",
+          "与加温输液装置同一台落地式加温仪：灰白色方形主机装在带轮立柱上，侧面透明储液仓，暗红色血液经透明加温管路输出", "large",
+          "机身上不出现可读的品牌文字"),
     _item("blood_gas_syringe", "血气针", "blood_product", "小号肝素化动脉血气针，内有暗红色动脉血", "small"),
     _item("specimen_bag", "标本袋", "blood_product", "透明密封标本袋", "small"),
-    _item("suction_canister_blood", "吸引瓶（血性液体）", "surgical", "透明吸引收集瓶，内有明显的暗红色血性液体", "medium"),
+    _item("suction_canister_blood", "吸引瓶（血性液体）", "surgical", "透明吸引收集瓶，内有明显的暗红色血性液体", "medium",
+          "保留透明瓶身，便于看出出血量（教学提示）"),
+    _item("suction_stand_steel", "不锈钢吸引罐架", "surgical",
+          "不锈钢双吸引罐：两只带盖不锈钢圆罐放在不锈钢方架上，接绿色吸引管", "medium"),
     # surgical
     _item("hemostat", "止血钳", "surgical_instrument", "不锈钢弯止血钳，指环、齿扣和弯头清晰", "small",
           "握持时拇指和无名指分别套入两个指环，钳尖朝向术野\n弯头弧度朝上"),
@@ -226,6 +252,7 @@ TOPIC_ASSETS = [
 TOPIC_KIT = [
     "anesthesia_machine", "patient_monitor", "ecg_electrodes", "nibp_cuff", "spo2_probe", "art_line_kit",
     "video_laryngoscope", "ett", "hme_filter", "breathing_circuit", "iv_stand", "three_way_stopcock",
+    "face_mask", "bite_block", "catheter_mount", "reservoir_bag", "forced_air_warmer",
     "syringe_propofol", "syringe_tray", "fluid_warmer", "hemostat", "gauze", "suction", "field_open_ruq",
     "liver_retractor", "ultrasonic_scalpel", "suction_canister_blood", "blood_bag", "plasma_bag", "blood_warmer",
 ]
@@ -246,7 +273,7 @@ STEP_TEMPLATE = {
     "induction": {"style_preset": "intraop_or", "location": "or_standard", "scene_state": "ready", "camera": "or_head_pov",
                   "characters": [{"role": "patient", "pose": "or_intubated"}, {"role": "circulating_nurse", "pose": "standing", "action": "在旁协助"},
                                  {"role": "anesthesiologist", "visible": "hands_only"}],
-                  "items": ["ett", "hme_filter", "breathing_circuit"]},
+                  "items": ["ett", "bite_block", "catheter_mount", "hme_filter", "breathing_circuit"]},
     "surgery": {"style_preset": "intraop_or", "location": "or_standard", "scene_state": "in_surgery", "camera": "or_wide",
                 "characters": [{"role": "patient", "pose": "or_draped"}, {"role": "surgeon_main", "pose": "operating"},
                                {"role": "surgeon_assist", "pose": "operating"}, {"role": "scrub_nurse", "pose": "operating"},
@@ -268,6 +295,12 @@ STEP_TEMPLATE = {
         "输血": {"items": ["blood_bag"]},
         "自体血": {"items": ["cell_saver"]},
         "喉镜": {"items": ["video_laryngoscope"]},
+        "面罩": {"items": ["face_mask"]},
+        "预给氧": {"items": ["face_mask", "reservoir_bag"]},
+        "喉罩": {"items": ["lma"]},
+        "保温": {"items": ["forced_air_warmer"]},
+        "体温": {"items": ["forced_air_warmer"]},
+        "超声": {"items": ["ultrasound_machine"]},
     },
     "_case_assets": [
         {

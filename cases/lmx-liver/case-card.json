@@ -33,7 +33,7 @@
       {"key": "or_monitored", "name": "入室已连接监护", "description": "同入室清醒，胸前贴心电电极片，上臂绑无创血压袖带，手指夹血氧探头，桡动脉处贴透明敷料"},
       {"key": "or_induction", "name": "诱导中", "description": "戴蓝色手术帽平躺，眼睛半闭，口鼻无遮挡，手臂外展有静脉通路"},
       {"key": "or_intubated", "name": "已插管（未铺巾）", "description": "全麻已经口插管，自然闭眼，戴蓝色手术帽，尚未铺巾",
-       "correctness_notes": "一根细的透明经口气管导管从患者画面右侧口角引出，而不是从门牙正中伸出\n白色胶布横贴双颊固定导管\n导管接白色弯接头、浅青色湿热交换过滤器和透明波纹呼吸回路\n患者自然闭眼，眼部不贴护眼贴、不覆盖蓝色或绿色物品"},
+       "correctness_notes": "一根细的透明经口气管导管从患者画面右侧口角引出，而不是从门牙正中伸出\n白色胶布横贴双颊固定导管\n导管口端接透明可伸缩波纹延长管（蓝色接头），再接绿色半透明人工鼻（湿热交换过滤器）和透明波纹呼吸回路\n导管旁有白色牙垫，与导管一起用胶布固定\n患者自然闭眼，眼部不贴护眼贴、不覆盖蓝色或绿色物品"},
       {"key": "or_draped", "name": "已插管已铺巾", "description": "全麻插管状态，身体被绿色手术铺巾覆盖，只露出头面部、气管导管和右上腹术野，手臂外展固定在托手板上",
        "correctness_notes": "气管导管从右侧口角引出，白色胶布横贴双颊\n铺巾在右上腹留出术野开口"},
       {"key": "icu_intubated", "name": "ICU 带管", "description": "ICU 病床上平卧，带气管导管接呼吸机，镇静状态，面色苍白，腹部有敷料和引流管",
@@ -215,7 +215,7 @@
           {"role": "circulating_nurse", "pose": "standing", "action": "在旁协助"},
           {"role": "anesthesiologist", "visible": "hands_only"}
         ],
-        "items": ["ett", "hme_filter", "breathing_circuit"],
+        "items": ["ett", "bite_block", "catheter_mount", "hme_filter", "breathing_circuit"],
         "reference_prompt": "麻醉医生头端第一视角，诱导后患者已经口插管、尚未铺巾，护士在旁协助，导管、胶布、过滤器和回路外观同通用提示词。"
       },
       "questions": [

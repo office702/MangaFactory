@@ -10,3 +10,12 @@ Thumbs.db
 inbox/
 # 局域网访问令牌是本机密码，每台机器启动时自己生成
 backend/data/lan-token.txt
+
+# 真实患者照片（素材库里标为「待审核」）：只留在本机，绝不提交
+
+backend/media/library/202612/ICU-1.jpg
+backend/media/library/thumbs/202612/ICU-1.webp
+backend/media/library/202612/ICU-2.jpg
+backend/media/library/thumbs/202612/ICU-2.webp
+backend/media/library/202612/ICU-3.jpg
+backend/media/library/thumbs/202612/ICU-3.webp

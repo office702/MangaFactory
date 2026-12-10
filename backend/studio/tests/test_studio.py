@@ -392,6 +392,43 @@ class GenerationTests(StudioTestBase):
         finally:
             shutil.rmtree(drop, ignore_errors=True)
 
+    def test_reference_photos_and_seed_sync(self):
+        from django.core.management import call_command
+
+        # sync: an edited description reaches the database and flags a redraw; running again changes nothing
+        hme = Asset.objects.get(code="hme_filter", variant_label="")
+        hme.locked_appearance = "旧描述"
+        hme.status = "locked"
+        hme.save()
+        out = io.StringIO()
+        call_command("sync_seed_assets", stdout=out)
+        hme.refresh_from_db()
+        self.assertIn("绿色", hme.locked_appearance)
+        self.assertIn("需重新出图", hme.tags)
+        self.assertTrue(Asset.objects.filter(code="face_mask").exists())
+        out = io.StringIO()
+        call_command("sync_seed_assets", stdout=out)
+        self.assertIn("已新建 0 个，已修改 0 个", out.getvalue())
+        # a new anchor clears the redraw flag
+        self.lock_generated(Asset.objects.get(code="hme_filter", variant_label=""))
+        self.assertNotIn("需重新出图", Asset.objects.get(code="hme_filter", variant_label="").tags)
+
+        photos = Path(tempfile.mkdtemp(prefix="mf-ref-"))
+        try:
+            (photos / "麻醉面罩1.jpg").write_bytes(png_bytes((10, 60, 200)))
+            (photos / "ICU 1.jpg").write_bytes(png_bytes((90, 90, 90)))
+            (photos / "不认识的东西.jpg").write_bytes(png_bytes((1, 1, 1)))
+            call_command("import_reference_photos", str(photos), batch="测试批次", stdout=io.StringIO())
+            mask_photo = LibraryImage.objects.get(title="测试批次/麻醉面罩1.jpg")
+            icu = LibraryImage.objects.get(title="测试批次/ICU 1.jpg")
+            self.assertEqual((mask_photo.kind, mask_photo.privacy_status), ("reference_photo", "clean"))
+            self.assertEqual(icu.privacy_status, "needs_review")
+            self.assertTrue(Asset.objects.get(code="face_mask", variant_label="").references.filter(pk=mask_photo.pk).exists())
+            self.assertFalse(icu.assets.exists() if hasattr(icu, "assets") else Asset.objects.filter(references=icu).exists())
+            self.assertTrue(LibraryImage.objects.filter(title="测试批次/不认识的东西.jpg").exists())
+        finally:
+            shutil.rmtree(photos, ignore_errors=True)
+
     def test_import_asset_anchors_from_inbox(self):
         from django.core.management import call_command
 
