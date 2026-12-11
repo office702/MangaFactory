@@ -16,14 +16,16 @@ from rest_framework.response import Response
 from .auth import request_has_token
 from .models import (
     Asset, Candidate, Case, GenerationBatch, LayoutProfile, LibraryImage, NodeShot, ReviewAnnotation, StylePreset,
-    TopicType,
+    TopicType, VideoClip,
 )
 from .providers import get_provider, list_providers
+from .providers.video import RATIOS, RESOLUTIONS, QwenVideoProvider, video_available
 from .serializers import (
     AssetSerializer, CandidateSerializer, CaseSerializer, GenerationBatchSerializer, LayoutProfileSerializer,
     LibraryImageSerializer, NodeShotSerializer, ReviewAnnotationSerializer, StylePresetSerializer, TopicTypeSerializer,
+    VideoClipSerializer,
 )
-from .services import locking, prompt_builder, runner
+from .services import locking, prompt_builder, runner, video
 from .services.exporter import export_case
 from .services.images import make_thumbnail, open_image, safe_stem, save_image_field, sha256_bytes, suffix_of
 from .services.cardimport import import_case_card
@@ -42,7 +44,10 @@ def _int(v, default=None):
 
 
 def _max_refs(provider_name=None) -> int:
-    return get_provider(provider_name).capabilities.max_references
+    try:
+        return get_provider(provider_name).capabilities.max_references
+    except KeyError as exc:
+        raise ValidationError(str(exc.args[0]))
 
 
 class TopicTypeViewSet(viewsets.ModelViewSet):
@@ -475,6 +480,22 @@ class NodeShotViewSet(viewsets.ModelViewSet):
         shot = self.get_object()
         return Response(CandidateSerializer(shot.candidates.select_related("batch").prefetch_related("annotations"), many=True).data)
 
+    @action(detail=True, methods=["get", "post"])
+    def videos(self, request, pk=None):
+        """GET: this shot's video clips. POST: make one from a finished picture (default: the newest locked one)."""
+        shot = self.get_object()
+        if request.method == "POST":
+            d = request.data
+            clip = video.start_clip(
+                shot, candidate_id=d.get("candidate_id") or None, prompt=d.get("prompt", ""), model=d.get("model", ""),
+                duration=d.get("duration", 5), resolution=d.get("resolution", "720P"), ratio=d.get("ratio", "adaptive"),
+                audio=bool(d.get("audio", False)),
+            )
+            clip.refresh_from_db()
+            return Response(VideoClipSerializer(clip).data, status=status.HTTP_201_CREATED)
+        clips = shot.videos.select_related("source_candidate")
+        return Response(VideoClipSerializer(clips, many=True).data)
+
     @action(detail=True, methods=["post"])
     def upload(self, request, pk=None):
         """Finished pictures made elsewhere -> candidates of this shot (form field `images`, several allowed)."""
@@ -591,6 +612,38 @@ def meta(request):
 @api_view(["GET"])
 def providers(request):
     return Response(list_providers())
+
+
+@api_view(["GET"])
+def video_providers(request):
+    return Response({
+        "available": video_available(),
+        "models": QwenVideoProvider.models(),
+        "resolutions": list(RESOLUTIONS),
+        "ratios": list(RATIOS),
+        "default_prompt": video.DEFAULT_MOTION,
+    })
+
+
+class VideoClipViewSet(mixins.RetrieveModelMixin, mixins.DestroyModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    serializer_class = VideoClipSerializer
+
+    def get_queryset(self):
+        qs = VideoClip.objects.select_related("source_candidate")
+        shot = self.request.query_params.get("shot")
+        return qs.filter(shot_id=shot) if shot else qs
+
+    def perform_destroy(self, instance):
+        if instance.video:
+            instance.video.delete(save=False)
+        instance.delete()
+
+    @action(detail=True, methods=["post"])
+    def resume(self, request, pk=None):
+        clip = self.get_object()
+        video.resume_clip(clip)
+        clip.refresh_from_db()
+        return Response(VideoClipSerializer(clip).data)
 
 
 @api_view(["GET"])

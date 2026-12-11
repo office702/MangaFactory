@@ -49,7 +49,10 @@ def _check_privacy(provider, refs: list[dict]):
 
 
 def _make_batch(kind, built, *, n, provider_name, asset=None, shot=None, base_candidate=None, extra_params=None):
-    provider = get_provider(provider_name)
+    try:
+        provider = get_provider(provider_name)
+    except KeyError as exc:
+        raise ValidationError(str(exc.args[0]))
     n = max(1, min(int(n or 1), MAX_N))
     refs = built.references
     caps = provider.capabilities

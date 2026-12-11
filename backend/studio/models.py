@@ -356,3 +356,31 @@ class ReviewAnnotation(models.Model):
 
     class Meta:
         ordering = ["created_at"]
+
+
+class VideoClip(models.Model):
+    """A short video made from a shot's finished picture (first frame) and a motion prompt."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "排队中"
+        RUNNING = "running", "生成中"
+        DONE = "done", "完成"
+        FAILED = "failed", "失败"
+
+    shot = models.ForeignKey(NodeShot, null=True, blank=True, on_delete=models.CASCADE, related_name="videos")
+    source_candidate = models.ForeignKey(Candidate, null=True, blank=True, on_delete=models.SET_NULL, related_name="videos")
+    provider = models.CharField(max_length=40)
+    model = models.CharField(max_length=60)
+    prompt = models.TextField(blank=True)
+    params = models.JSONField(default=dict, blank=True)  # duration, resolution, ratio, audio
+    task_id = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.QUEUED)
+    video = models.FileField(upload_to="videos/%Y%m", blank=True)
+    duration = models.FloatField(default=0)
+    usage = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]

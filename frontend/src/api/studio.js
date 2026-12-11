@@ -161,6 +161,11 @@ export default {
   generateShot: (id, body) => post(`shots/${id}/generate/`, body),
   shotCandidates: (id) => get(`shots/${id}/candidates/`),
   shotExamples: (id) => get(`shots/${id}/examples/`),
+  shotVideos: (id) => get(`shots/${id}/videos/`),
+  createShotVideo: (id, body) => post(`shots/${id}/videos/`, body),
+  videoProviders: () => get('video-providers/'),
+  resumeVideo: (id) => post(`videos/${id}/resume/`, {}),
+  deleteVideo: (id) => del(`videos/${id}/`),
   useExample: (id, libraryImageIds, lock = false) => post(`shots/${id}/use-example/`, { library_image_ids: libraryImageIds, lock }),
   useGameExamples: (caseId) => post(`cases/${caseId}/use-game-examples/`, {}),
   uploadShot: (id, files, lock = false) => {

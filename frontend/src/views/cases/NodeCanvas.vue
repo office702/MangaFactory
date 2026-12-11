@@ -545,6 +545,13 @@
                   >
                     游戏现有图
                   </button>
+                  <button
+                    class="btn btn-ghost btn-xs"
+                    title="用定稿画面作首帧生成短视频"
+                    @click="videoShot = s"
+                  >
+                    🎬 视频
+                  </button>
                 </template>
               </base-node>
             </template>
@@ -552,6 +559,12 @@
         </div>
       </div>
     </loading-container>
+
+    <video-dialog
+      :shot="videoShot"
+      :title="videoShot ? shotTail(videoShot) : ''"
+      @close="videoShot = null"
+    />
 
     <review-dialog
       :candidate-id="reviewId"
@@ -763,6 +776,7 @@ import ModalShell from '@/components/studio/ModalShell.vue';
 import ReviewDialog from '@/components/studio/ReviewDialog.vue';
 import BatchProgress from '@/components/studio/BatchProgress.vue';
 import LibraryDialog from '@/components/studio/LibraryDialog.vue';
+import VideoDialog from '@/components/studio/VideoDialog.vue';
 import ShotEditor from '@/components/studio/ShotEditor.vue';
 import NodeSettings from '@/components/studio/NodeSettings.vue';
 import { groupNodes, qLabel, ROLE_KIND, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE } from '@/utils/labels';
@@ -773,12 +787,12 @@ const ROW_H = 400;
 
 export default {
   name: 'NodeCanvas',
-  components: { LoadingContainer, FlowCanvas, BaseNode, ModalShell, ReviewDialog, BatchProgress, LibraryDialog, ShotEditor, NodeSettings },
+  components: { LoadingContainer, FlowCanvas, BaseNode, ModalShell, ReviewDialog, BatchProgress, LibraryDialog, ShotEditor, NodeSettings, VideoDialog },
   data() {
     return {
       loading: false, kase: null, shots: [], cands: {}, batches: {}, busy: {}, caseAssets: {},
       showNodeMenu: false, showAssetDrawer: false, running: false, provider: '',
-      reviewId: null, jsonEdit: null, promptView: null, examples: null, examplesShot: null, previewUrl: '', libId: null, editorOpen: false, editorShot: null, nodeSettingsOpen: false,
+      reviewId: null, jsonEdit: null, promptView: null, examples: null, examplesShot: null, previewUrl: '', libId: null, editorOpen: false, editorShot: null, nodeSettingsOpen: false, videoShot: null,
       ROLE_KIND, SCOPE_LABEL, STATUS_LABEL, STATUS_TONE,
     };
   },

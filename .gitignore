@@ -19,3 +19,6 @@ backend/media/library/202612/ICU-2.jpg
 backend/media/library/thumbs/202612/ICU-2.webp
 backend/media/library/202612/ICU-3.jpg
 backend/media/library/thumbs/202612/ICU-3.webp
+
+# 本机密钥（不提交）：API key 等写在 .env.local
+.env.local

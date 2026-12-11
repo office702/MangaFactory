@@ -6,6 +6,13 @@
       "runtimeExecutable": ".venv/Scripts/python.exe",
       "runtimeArgs": ["backend/manage.py", "runserver", "127.0.0.1:8100", "--noreload"],
       "port": 8100
+    },
+    {
+      "name": "workbench-alt",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["backend/manage.py", "runserver", "127.0.0.1:8102", "--noreload"],
+      "port": 8102,
+      "autoPort": false
     }
   ]
 }

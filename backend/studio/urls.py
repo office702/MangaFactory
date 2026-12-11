@@ -14,9 +14,11 @@ router.register("shots", views.NodeShotViewSet, basename="shot")
 router.register("candidates", views.CandidateViewSet, basename="candidate")
 router.register("annotations", views.ReviewAnnotationViewSet, basename="annotation")
 router.register("batches", views.GenerationBatchViewSet, basename="batch")
+router.register("videos", views.VideoClipViewSet, basename="video")
 
 urlpatterns = [
     path("providers/", views.providers),
+    path("video-providers/", views.video_providers),
     path("meta/", views.meta),
     path("overview/", views.overview),
     path("batches/<int:pk>/events/", views.batch_events),

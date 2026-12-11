@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from .models import (
     Asset, Candidate, Case, GenerationBatch, LayoutProfile, LibraryImage, NodeShot, ReviewAnnotation,
-    StylePreset, TopicType,
+    StylePreset, TopicType, VideoClip,
 )
 
 
@@ -230,3 +230,24 @@ class GenerationBatchSerializer(serializers.ModelSerializer):
         if o.shot_id:
             return {"type": "shot", "id": o.shot_id, "name": str(o.shot)}
         return None
+
+
+class VideoClipSerializer(serializers.ModelSerializer):
+    video_url = serializers.SerializerMethodField()
+    poster_url = serializers.SerializerMethodField()
+    status_label = serializers.CharField(source="get_status_display", read_only=True)
+
+    class Meta:
+        model = VideoClip
+        fields = [
+            "id", "shot", "source_candidate", "provider", "model", "prompt", "params", "task_id", "status",
+            "status_label", "video_url", "poster_url", "duration", "usage", "error", "created_at", "finished_at",
+        ]
+        read_only_fields = fields
+
+    def get_video_url(self, o):
+        return _url(o.video)
+
+    def get_poster_url(self, o):
+        c = o.source_candidate
+        return _url(c.image) if c else ""
