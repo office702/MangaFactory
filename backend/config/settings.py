@@ -106,7 +106,13 @@ QWEN_BASE_URL = os.getenv("QWEN_BASE_URL", "https://maas.qianwenaiapi.com/api/v1
 QWEN_IMAGE_MODEL = os.getenv("QWEN_IMAGE_MODEL", "qwen-image-2.1-pro").strip()
 QWEN_WAN_IMAGE_MODEL = os.getenv("QWEN_WAN_IMAGE_MODEL", "wan2.7-image-pro").strip()
 QWEN_VIDEO_MODEL = os.getenv("QWEN_VIDEO_MODEL", "happywan-prime").strip()
+# DeepSeek (OpenAI-compatible) plans scenes from a surgery record and expands prompts. Key in .env.local.
+DEEPSEEK_API_KEY = "" if TESTING else os.getenv("DEEPSEEK_API_KEY", "").strip()
+DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com").strip()
+DEEPSEEK_MODEL = os.getenv("DEEPSEEK_MODEL", "deepseek-chat").strip()
 VIDEO_THREADS = int(os.getenv("VIDEO_THREADS", "2"))
+# Background removal model for cut-outs (rembg). Keep a commercially usable one: isnet-general-use / u2net are MIT/Apache.
+REMBG_MODEL = os.getenv("REMBG_MODEL", "isnet-general-use")
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
 CELERY_TASK_ALWAYS_EAGER = False

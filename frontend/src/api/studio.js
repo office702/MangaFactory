@@ -140,6 +140,8 @@ export default {
   caseComposeAll: (id) => post(`cases/${id}/compose-all/`, { relayout: true }),
   caseExport: (id) => post(`cases/${id}/export/`, {}),
   importGame: (body) => post('cases/import/', body),
+  planIntake: (intake, useLlm = true) => post('cases/plan-intake/', { intake, use_llm: useLlm }),
+  importCardJson: (card) => post('cases/import-card/', { card }),
   importCard: (file, gameImages) => {
     const form = new FormData();
     form.append('file', file);
@@ -179,6 +181,7 @@ export default {
   saveCandidate: (id, body) => patch(`candidates/${id}/`, body),
   lockCandidate: (id, locked) => post(`candidates/${id}/lock/`, { locked }),
   editCandidate: (id, body) => post(`candidates/${id}/edit/`, body),
+  reviseCandidate: (id, body) => post(`candidates/${id}/revise/`, body),
   addAnnotation: (id, body) => post(`candidates/${id}/annotations/`, body),
   deleteAnnotation: (id) => del(`annotations/${id}/`),
 

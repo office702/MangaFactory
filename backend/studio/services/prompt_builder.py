@@ -29,7 +29,8 @@ COLLAGE_PREFACE = (
 ASSET_STYLE = "写实临床教学纪实摄影风格，自然肤色，真实布料和材质纹理，柔和均匀的影棚光"
 NO_TEXT = "画面中不出现任何可读文字、数字、标志、水印或界面元素"
 
-CHARACTER_POSE = "全身正面或微侧站姿，自然平视镜头，主体完整不裁切，双手自然可见且结构正常"
+FULL_BODY = "远景全身照：镜头拉远，人物从头顶到双脚和鞋子完整入镜，头顶上方和脚下各留出约 5% 空白，鞋子清晰可见"
+CHARACTER_POSE = FULL_BODY + "；正面或微侧自然站姿，自然平视镜头，双手自然可见且结构正常"
 CHARACTER_BG = "纯中性灰无缝摄影棚背景，均匀柔和的影棚布光，无复杂投影"
 ITEM_VIEW = "游戏道具标准展示视角（微俯视或正侧面），主体居中、完整、不裁切"
 ITEM_BG = "纯白无缝影棚背景，干净的接触阴影，微距产品摄影质感"
@@ -109,11 +110,14 @@ def build_variant_prompt(asset: Asset) -> BuiltPrompt:
     parent = asset.parent
     change = asset.variant_instruction or asset.locked_appearance or asset.variant_label
     prompt = IDENTITY_KEEP + change + "。"
+    if asset.asset_type == Asset.Type.CHARACTER:
+        prompt += FULL_BODY + "。"
     if asset.correctness_notes.strip():
         prompt += "必须准确呈现：" + "；".join(l.strip(" -•") for l in asset.correctness_notes.splitlines() if l.strip()) + "。"
     prompt += NO_TEXT + "。"
     base = _ref_entry(0, "base", f"{parent.name}（定稿 v{parent.version}）", "asset", parent.id, parent.version, parent.anchor_image.path)
-    refs = asset_reference_images(asset, start=1)
+    # A variant usually has no photos of its own: keep the parent's (e.g. a real doctor's portraits) for likeness.
+    refs = asset_reference_images(asset if asset.references.exists() else parent, start=1)
     params = {}
     if asset.asset_type == Asset.Type.CHARACTER:
         params["studio_background"] = "gray"
@@ -220,9 +224,13 @@ def build_region_edit_prompt(annotations, instruction: str = "") -> tuple[str, l
         lines.append(
             f"区域 {i}（左 {a.x:.0%}、上 {a.y:.0%}、宽 {a.w:.0%}、高 {a.h:.0%}，问题：{a.get_issue_type_display()}）：{note}"
         )
-    prompt = "保持画面中其余部分完全不变（人物身份、构图、光线、色调都不变），只修改以下区域。" + "；".join(lines) + "。"
-    if instruction:
-        prompt += "补充要求：" + instruction + "。"
+    prompt = "保持画面中其余部分完全不变（人物身份、构图、光线、色调都不变），"
+    if lines:
+        prompt += "只修改以下区域。" + "；".join(lines) + "。"
+        if instruction:
+            prompt += "补充要求：" + instruction.rstrip("。") + "。"
+    else:
+        prompt += "按以下要求修改：" + instruction.rstrip("。") + "。"
     prompt += NO_TEXT + "。"
     return prompt, regions
 

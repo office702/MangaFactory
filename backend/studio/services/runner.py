@@ -259,7 +259,7 @@ def run_batch(batch_id: int):
             except Exception as exc:  # isolate: one bad image never kills the batch
                 log.exception("candidate %s attempt %s failed", cand.pk, attempt)
                 last_error = f"{type(exc).__name__}: {exc}"
-            time.sleep(0 if settings.TASK_RUNNER == "sync" else min(2 ** attempt, 8))
+            time.sleep(_retry_delay(attempt, last_error))
         if last_error:
             Candidate.objects.filter(pk=cand.pk).update(status=Candidate.Status.FAILED, error=last_error)
         GenerationBatch.objects.filter(pk=batch_id).update(progress=F("progress") + 1)
@@ -275,6 +275,15 @@ def run_batch(batch_id: int):
     if ok and batch.kind == GenerationBatch.Kind.EDIT and batch.params.get("annotation_ids"):
         ReviewAnnotation.objects.filter(id__in=batch.params["annotation_ids"]).update(resolved=True)
     _finish_targets(batch)
+
+
+def _retry_delay(attempt: int, error: str) -> float:
+    """Back off before a retry; rate limits (429 / Throttling) need a longer pause than a flaky call."""
+    if settings.TESTING:
+        return 0
+    if "Throttling" in error or "rate limit" in error.lower() or "429" in error:
+        return 15 * attempt
+    return min(2 ** attempt, 8)
 
 
 def _store_candidate(cand: Candidate, data: bytes, transparent: bool):

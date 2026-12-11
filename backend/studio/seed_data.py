@@ -121,6 +121,34 @@ for _a in ACTORS:
     _a.setdefault("asset_type", "character")
     _a.setdefault("transparent", True)
 
+# ---------------------------------------------------------------- patient pool
+# Fictional patients covering sex x age band x build. A case picks one by its record (services/intake.py);
+# clinical states (ward, intubated, ICU...) are made as global variants the first time a case needs them.
+POOL_SEXES = [("m", "男性", "男孩"), ("f", "女性", "女孩")]
+POOL_AGES = [("child", "儿童", "约 6 岁的中国"), ("young", "青年", "约 25 岁的中国青年"),
+             ("mid", "中年", "约 48 岁的中国中年"), ("old", "老年", "约 70 岁的中国老年")]
+POOL_BUILDS = [("thin", "瘦", "体形偏瘦，面颊略凹，四肢细"), ("avg", "中等", "体形中等，比例匀称"),
+               ("heavy", "胖", "体形偏胖，脸圆，腹部明显隆起")]
+POOL_HAIR = {
+    ("m", "child"): "黑色短发", ("f", "child"): "黑色齐肩短发或扎小马尾",
+    ("m", "young"): "黑色短发", ("f", "young"): "黑色中长发自然披肩或低扎",
+    ("m", "mid"): "黑色短发夹少量白发", ("f", "mid"): "黑色齐耳短发夹少量白发",
+    ("m", "old"): "花白短发，面部有明显皱纹", ("f", "old"): "花白短发，面部有明显皱纹",
+}
+PATIENT_POOL = []
+for _s, _sex, _kid in POOL_SEXES:
+    for _ag, _age, _who in POOL_AGES:
+        for _b, _build, _body in POOL_BUILDS:
+            _person = _who + (_kid if _ag == "child" else _sex)
+            PATIENT_POOL.append({
+                "code": f"pt_{_s}_{_ag}_{_b}", "name": f"患者 · {_age}{_sex} · {_build}",
+                "asset_type": "character", "category": "patient", "transparent": True,
+                "locked_appearance": f"虚构的{_person}患者，{_body}，{POOL_HAIR[(_s, _ag)]}，神情平和略显疲惫，"
+                                     "穿蓝白竖条纹病号服（上衣和长裤），赤脚穿浅色病房拖鞋",
+                "correctness_notes": "全身完整入镜，从头顶到双脚和拖鞋都可见\n病号服为蓝白竖条纹\n虚构人物，不与任何真实患者相似",
+                "tags": ["patient-pool", f"sex:{_sex[0]}", f"age:{_age}", f"build:{_build}"],
+            })
+
 # ---------------------------------------------------------------- items
 # size: large = floor equipment / stands, medium = hand-held devices, small = consumables.
 ETT_NOTES = (
@@ -233,7 +261,7 @@ SCENES = [
      "locked_appearance": "明亮的浅蓝色麻醉科办公室，办公桌、电脑和阅片屏，右侧为安静的墙面"},
 ]
 
-GLOBAL_ASSETS = ACTORS + ITEMS + SCENES
+GLOBAL_ASSETS = ACTORS + PATIENT_POOL + ITEMS + SCENES
 
 TOPIC_TYPE = {
     "code": "open-hepatobiliary", "name": "开腹肝胆手术",

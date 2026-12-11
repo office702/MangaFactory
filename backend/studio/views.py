@@ -300,6 +300,22 @@ class CaseViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.Updat
             stats["library"] = import_game_images(Path(settings.HEALTHCAREGAME_DIR), case.code)
         return Response({"case": CaseSerializer(case).data, "stats": stats})
 
+    @action(detail=False, methods=["post"], url_path="plan-intake")
+    def plan_intake(self, request):
+        """Surgery record + questions -> case card (DeepSeek picks scene templates); optionally import it."""
+        from .services.intake import build_card
+
+        data = request.data if isinstance(request.data, dict) else {}
+        intake = data.get("intake", data)
+        if not isinstance(intake, dict):
+            raise ValidationError({"intake": "请提供病历 JSON"})
+        card, report = build_card(intake, use_llm=data.get("use_llm", True) not in (False, "0", "false"))
+        out = {"card": card, "report": report}
+        if data.get("import") in (True, "1", "true"):
+            case, stats = import_case_card(card)
+            out.update(case=CaseSerializer(case).data, stats=stats)
+        return Response(out)
+
     @action(detail=True, methods=["post"], url_path="add-shot")
     def add_shot(self, request, pk=None):
         """Hand-made shot: new node / question / extra scene; its spec comes from the template, a copy or the body."""
@@ -568,6 +584,17 @@ class CandidateViewSet(mixins.RetrieveModelMixin, mixins.UpdateModelMixin, views
             provider=request.data.get("provider") or None,
         )
         return Response(GenerationBatchSerializer(batch).data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["post"])
+    def revise(self, request, pk=None):
+        """Reviewer's comment -> DeepSeek turns it into a precise fix (local edit or redraw) -> new candidates."""
+        from .services.revise import revise
+
+        refined, batch = revise(
+            self.get_object(), request.data.get("comment") or "", n=_int(request.data.get("n"), 1),
+            provider=request.data.get("provider") or None, mode=request.data.get("mode") or "",
+        )
+        return Response({"refined": refined, "batch": GenerationBatchSerializer(batch).data}, status=status.HTTP_202_ACCEPTED)
 
 
 class ReviewAnnotationViewSet(mixins.UpdateModelMixin, mixins.DestroyModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):

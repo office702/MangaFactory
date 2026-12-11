@@ -15,7 +15,7 @@ dependencies = [
 [project.optional-dependencies]
 # Background removal for transparent character/item assets. Heavy (onnxruntime + model download),
 # so it is optional; without it a simple flat-background keyer is used.
-matting = ["rembg>=2.0"]
+matting = ["rembg[cpu]>=2.0"]
 
 [tool.uv]
 package = false

@@ -63,6 +63,7 @@ def spec_from_shot(shot: dict) -> dict:
         "variants": shot.get("variants", 2),
         **({"alternatives": shot["alternatives"]} if shot.get("alternatives") else {}),
         **({"monitor": shot["monitor"]} if shot.get("monitor") else {}),
+        **({"template": shot["template"]} if shot.get("template") else {}),
     }
 
 
@@ -126,6 +127,23 @@ def _upsert_case_character(case, code, name, category, appearance, notes="", var
     return made
 
 
+def _ensure_pool_states(pool: str, states: list[dict]) -> int:
+    """A pool patient (global, fictional) gets each clinical state as a global variant, shared by all cases."""
+    base = Asset.objects.filter(code=pool, parent=None, scope=Asset.Scope.GLOBAL).first()
+    if base is None:
+        raise ValidationError({"patient": f"患者库里没有 {pool}"})
+    made = 0
+    for st in states:
+        _, created = Asset.objects.get_or_create(
+            code=pool, variant_label=st["key"], scope=Asset.Scope.GLOBAL,
+            defaults=dict(name=f"{base.name} · {st.get('name', st['key'])}", asset_type=Asset.Type.CHARACTER,
+                          category="patient", parent=base, transparent=True,
+                          variant_instruction=st.get("description", ""), correctness_notes=st.get("correctness_notes", "")),
+        )
+        made += created
+    return made
+
+
 @transaction.atomic
 def import_case_card(card: dict) -> tuple[Case, dict]:
     validate_card(card)
@@ -154,11 +172,14 @@ def import_case_card(card: dict) -> tuple[Case, dict]:
         case.layout = LayoutProfile.objects.filter(is_default=True).first()
         case.save(update_fields=["layout"])
 
-    made = _upsert_case_character(
-        case, p.get("code", "patient"), p.get("name", "患者"), "patient", _patient_appearance(p), p.get("correctness_notes", ""),
-        [(s["key"], f"患者 · {s.get('name', s['key'])}", s.get("description", ""), s.get("correctness_notes", ""))
-         for s in p.get("states", [])],
-    )
+    if p.get("pool"):
+        made = _ensure_pool_states(p["pool"], p.get("states", []))
+    else:
+        made = _upsert_case_character(
+            case, p.get("code", "patient"), p.get("name", "患者"), "patient", _patient_appearance(p), p.get("correctness_notes", ""),
+            [(s["key"], f"患者 · {s.get('name', s['key'])}", s.get("description", ""), s.get("correctness_notes", ""))
+             for s in p.get("states", [])],
+        )
     poses = [(k, f"{{name}} · {label}", instr, "") for k, (label, instr) in D.POSES.items()]
     for ch in card.get("extra_characters", []):
         made += _upsert_case_character(

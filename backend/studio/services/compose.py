@@ -71,7 +71,7 @@ def auto_layout(shot: NodeShot) -> list[dict]:
                 continue
             x = preset["people"][people_i % len(preset["people"])]
             people_i += 1
-            seated = row["variant"] == "seated"
+            seated = (row["variant"] or "").endswith("seated")
             layout.append({"ref": f"role:{row.get('cast_role') or row['code']}", "kind": "asset", "id": asset.id, "label": label,
                            "x": x, "y": preset["people_y"], "h": round(preset["people_h"] * (0.78 if seated else 1.0), 3),
                            "z": 2, "flip": False})

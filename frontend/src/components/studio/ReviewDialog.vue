@@ -214,6 +214,61 @@
 
         <div class="flex flex-col gap-2">
           <h4 class="side-title">
+            留言给 AI 修改
+          </h4>
+          <textarea
+            v-model="comment"
+            class="textarea textarea-bordered textarea-sm"
+            placeholder="直接写哪里不对，例如：麻醉医生的口罩是挂耳的，应该是绑带式；患者看起来太胖"
+          />
+          <div class="row">
+            <select
+              v-model="reviseMode"
+              class="select select-bordered select-sm"
+            >
+              <option value="">
+                AI 判断改法
+              </option>
+              <option value="edit">
+                局部修改
+              </option>
+              <option value="regenerate">
+                整张重画
+              </option>
+            </select>
+            <input
+              v-model.number="reviseN"
+              type="number"
+              min="1"
+              max="4"
+              class="input input-bordered input-sm w-16"
+            >
+            <button
+              class="btn btn-primary btn-sm"
+              :disabled="!comment.trim() || revising"
+              @click="revise"
+            >
+              {{ revising ? 'AI 理解中...' : '按留言修改' }}
+            </button>
+          </div>
+          <div
+            v-if="revised"
+            class="revised"
+          >
+            <p><b>AI 理解：</b>{{ revised.summary }}</p>
+            <p><b>改法：</b>{{ revised.mode === 'regenerate' ? '整张重画' : '局部修改' }}</p>
+            <p class="muted">
+              {{ revised.instruction }}
+            </p>
+          </div>
+          <batch-progress
+            :batch="reviseBatch"
+            @done="$emit('changed')"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <h4 class="side-title">
             局部重画
           </h4>
           <textarea
@@ -260,7 +315,8 @@ export default {
     candidateId: { type: [Number, String], default: null },
   },
   data() {
-    return { c: null, shot: null, examples: [], compare: null, drafts: [], temp: null, start: null, instruction: '', editN: 1, editBatch: null, ISSUES };
+    return { c: null, shot: null, examples: [], compare: null, drafts: [], temp: null, start: null, instruction: '', editN: 1, editBatch: null, ISSUES,
+      comment: '', reviseMode: '', reviseN: 1, revised: null, reviseBatch: null, revising: false };
   },
   computed: {
     checklist() {
@@ -276,6 +332,9 @@ export default {
         this.drafts = [];
         this.editBatch = null;
         this.instruction = '';
+        this.comment = '';
+        this.revised = null;
+        this.reviseBatch = null;
         if (!id) return;
         try {
           const c = await api.candidate(id);
@@ -376,6 +435,19 @@ export default {
         this.$message.error(e.message);
       }
     },
+    async revise() {
+      this.revising = true;
+      try {
+        const r = await api.reviseCandidate(this.c.id, { comment: this.comment, mode: this.reviseMode, n: this.reviseN });
+        this.revised = r.refined;
+        this.reviseBatch = r.batch;
+        this.$message.success('已按留言提交修改');
+      } catch (e) {
+        this.$message.error(e.message);
+      } finally {
+        this.revising = false;
+      }
+    },
     async edit() {
       try {
         this.editBatch = await api.editCandidate(this.c.id, { instruction: this.instruction, n: this.editN });
@@ -389,6 +461,13 @@ export default {
 </script>
 
 <style scoped>
+.revised {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  background: var(--color-base-200, #f4f4f5);
+  border-radius: 6px;
+  padding: 0.5rem 0.6rem;
+}
 .review-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);

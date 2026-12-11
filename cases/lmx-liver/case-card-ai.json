@@ -1,0 +1,1093 @@
+{
+  "schema": "manga-factory/case-card@1",
+  "case_code": "lmx-liver-ai",
+  "title": "右半肝切除（肝内胆管结石伴胆管炎）· AI 规划",
+  "surgery": "右半肝切除 + 肝内结石取出 + 胆肠吻合口切除重建术",
+  "surgery_type": "open-hepatobiliary",
+  "source": {
+    "derived_from": [
+      "manga-factory/surgery-intake@0"
+    ],
+    "planner": "deepseek"
+  },
+  "patient": {
+    "pool": "pt_m_mid_thin",
+    "sex": "男",
+    "age": 56,
+    "height_cm": 175,
+    "weight_kg": 58,
+    "build": "消瘦，营养不良",
+    "surgical_site": "右上腹",
+    "states": [
+      {
+        "key": "ward_awake",
+        "name": "病房清醒",
+        "description": "穿蓝白条纹病号服半卧在病床上，清醒、神情平静，盖浅色被单"
+      },
+      {
+        "key": "or_awake",
+        "name": "入室清醒",
+        "description": "戴蓝色一次性手术帽、穿蓝白条纹病号服平躺于手术床，清醒，盖浅色被单，口鼻无遮挡，身上没有连接导线",
+        "correctness_notes": "身上没有任何导线、电极片或袖带"
+      },
+      {
+        "key": "or_monitored",
+        "name": "入室已接监护",
+        "description": "同入室清醒，胸前贴心电电极片，上臂绑无创血压袖带，手指夹血氧探头，手臂外展有静脉通路"
+      },
+      {
+        "key": "or_induction",
+        "name": "诱导中",
+        "description": "戴蓝色手术帽平躺，已接监护，眼睛半闭，口鼻无遮挡，手臂外展有静脉通路"
+      },
+      {
+        "key": "or_draped",
+        "name": "已插管已铺巾",
+        "description": "全麻插管状态，身体被绿色手术铺巾覆盖，只露出头面部、气管导管和术野开口，手臂外展固定在托手板上",
+        "correctness_notes": "气管导管从右侧口角引出，白色胶布横贴双颊"
+      },
+      {
+        "key": "icu_intubated",
+        "name": "ICU 带管",
+        "description": "ICU 病床上平卧，带气管导管接呼吸机，镇静状态，面色苍白，已接监护，身上有手术敷料和引流管",
+        "correctness_notes": "气管导管从口角引出并固定"
+      }
+    ]
+  },
+  "casting": {
+    "anesthesiologist": "actor_gao_fei",
+    "surgeon_main": "actor_wang_jian",
+    "surgeon_assist": "actor_li_ming",
+    "scrub_nurse": "actor_liu_fang",
+    "circulating_nurse": "actor_chen_jing",
+    "icu_doctor": "actor_sun_lei",
+    "icu_nurse": "actor_wu_ting",
+    "patient": "pt_m_mid_thin"
+  },
+  "kit": {
+    "base": "open-hepatobiliary",
+    "add": [],
+    "remove": []
+  },
+  "nodes": [
+    {
+      "key": "n1",
+      "phase": "术前",
+      "name": "病例浏览与床旁访视",
+      "scene_key": "ward_visit",
+      "target_dir": "1-术前/1-病例浏览与床旁访视",
+      "description": "病房床旁。患者男性，消瘦。",
+      "shot": {
+        "style": "preop_ward",
+        "location": "ward_standard",
+        "camera": "ward_bedside",
+        "action": "麻醉医生站在床旁，手持病历夹，俯身与消瘦患者交谈，询问病史并查看其一般状况。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "ward_awake"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "coat_chart|chart",
+            "action": "站在床旁拿着病历夹与患者交流"
+          }
+        ],
+        "items": [
+          "clipboard"
+        ],
+        "must_show": [
+          "医生穿洗手衣外搭白大褂，戴帽子和口罩"
+        ],
+        "must_not": [
+          "手术室元素"
+        ],
+        "template": "ward_visit"
+      },
+      "questions": [
+        {
+          "number": 1,
+          "text": "麻醉前访视的重点是什么？",
+          "target_dir": "1-术前/1-病例浏览与床旁访视/q01-麻醉前访视重点",
+          "shot": {
+            "style": "preop_ward",
+            "location": "ward_standard",
+            "camera": "ward_bedside",
+            "action": "麻醉医生手持病历夹，与患者交流并查看其气道和营养状况。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "ward_awake",
+                "action": "半卧于病床，消瘦，配合回答"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "coat_chart|chart",
+                "action": "手持病历夹询问病史，观察患者一般状况"
+              }
+            ],
+            "items": [
+              "clipboard"
+            ],
+            "must_show": [
+              "医生穿洗手衣外搭白大褂，戴帽子和口罩"
+            ],
+            "must_not": [
+              "手术室元素"
+            ],
+            "template": "ward_visit"
+          },
+          "context": ""
+        },
+        {
+          "number": 2,
+          "text": "该患者的ASA分级及依据？",
+          "target_dir": "1-术前/1-病例浏览与床旁访视/q02-ASA分级依据",
+          "shot": {
+            "style": "office_discussion",
+            "location": "anes_office",
+            "camera": "office_table",
+            "action": "麻醉医生坐在电脑前，翻阅病历和化验单，评估患者全身状况以确定ASA分级。",
+            "cast": [
+              {
+                "role": "anesthesiologist",
+                "pose": "coat_chart|chart",
+                "action": "翻阅病历和化验单，思考ASA分级"
+              }
+            ],
+            "items": [
+              "ct_monitor",
+              "clipboard",
+              "lab_reports"
+            ],
+            "must_show": [
+              "屏幕画面模糊或背对镜头"
+            ],
+            "must_not": [
+              "屏幕或纸面上出现可读的姓名、住院号、医院名称"
+            ],
+            "template": "history_review"
+          },
+          "context": ""
+        }
+      ]
+    },
+    {
+      "key": "n2",
+      "phase": "术前",
+      "name": "麻醉前准备",
+      "scene_key": "or_preparation",
+      "target_dir": "1-术前/2-麻醉前准备",
+      "description": "手术室（无患者）。",
+      "shot": {
+        "style": "intraop_or",
+        "location": "or_standard",
+        "camera": "or_mid",
+        "action": "麻醉医生在手术室麻醉工作区检查麻醉机、呼吸回路和药品，准备监测设备。",
+        "cast": [
+          {
+            "role": "anesthesiologist",
+            "pose": "operating",
+            "action": "检查麻醉机和呼吸回路"
+          }
+        ],
+        "items": [
+          "anesthesia_machine",
+          "breathing_circuit",
+          "syringe_tray"
+        ],
+        "must_show": [
+          "手术床上没有患者"
+        ],
+        "must_not": [],
+        "template": "or_preparation",
+        "scene_state": "empty"
+      },
+      "questions": [
+        {
+          "number": 3,
+          "text": "该患者的麻醉方式如何选择？",
+          "target_dir": "1-术前/2-麻醉前准备/q03-麻醉方式选择",
+          "shot": {
+            "style": "office_discussion",
+            "location": "anes_office",
+            "camera": "office_table",
+            "action": "麻醉医生与外科医生、护士讨论，根据患者情况确定全身麻醉气管插管方案。",
+            "cast": [
+              {
+                "role": "anesthesiologist",
+                "pose": "coat_talking|talking",
+                "action": "主导讨论，说明选择全麻插管的理由"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "talking",
+                "action": "参与讨论，补充手术需求"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "standing",
+                "action": "旁听并记录"
+              }
+            ],
+            "items": [
+              "ct_monitor",
+              "clipboard"
+            ],
+            "must_show": [
+              "人物集中在画面左侧和中部，右侧三分之一为安静的墙面"
+            ],
+            "must_not": [
+              "投影上出现可读文字"
+            ],
+            "template": "preop_discussion"
+          },
+          "context": ""
+        },
+        {
+          "number": 4,
+          "text": "肝脏手术的麻醉管理要点（列出5点）。",
+          "target_dir": "1-术前/2-麻醉前准备/q04-肝脏手术麻醉要点",
+          "shot": {
+            "style": "office_discussion",
+            "location": "anes_office",
+            "camera": "office_table",
+            "action": "麻醉医生指着资料，向团队讲解肝脏手术麻醉管理的五个要点。",
+            "cast": [
+              {
+                "role": "anesthesiologist",
+                "pose": "coat_talking|talking",
+                "action": "讲解肝脏手术麻醉管理要点"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "talking",
+                "action": "倾听并点头"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "standing",
+                "action": "记录要点"
+              }
+            ],
+            "items": [
+              "ct_monitor",
+              "clipboard"
+            ],
+            "must_show": [
+              "人物集中在画面左侧和中部，右侧三分之一为安静的墙面"
+            ],
+            "must_not": [
+              "投影上出现可读文字"
+            ],
+            "template": "preop_discussion"
+          },
+          "context": ""
+        }
+      ]
+    },
+    {
+      "key": "n3",
+      "phase": "术中",
+      "name": "入室与三方核查",
+      "scene_key": "or_entry_check",
+      "target_dir": "2-术中/1-入室与三方核查",
+      "description": "手术室。患者平卧于手术床，外科医生、麻醉医生、手术护士均已到场，监护仪已连接。",
+      "shot": {
+        "style": "intraop_or",
+        "location": "or_standard",
+        "camera": "or_wide_door",
+        "action": "患者平卧手术床，外科医生、麻醉医生和巡回护士三方共同核对患者信息与手术部位。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "or_awake"
+          },
+          {
+            "role": "circulating_nurse",
+            "pose": "chart",
+            "action": "核对患者腕带"
+          },
+          {
+            "role": "surgeon_main",
+            "pose": "chart",
+            "action": "拿着手术知情同意单"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "standing",
+            "action": "站在床头一侧参与核对"
+          }
+        ],
+        "items": [
+          "anesthesia_machine",
+          "consent_form"
+        ],
+        "must_show": [
+          "外科医生和麻醉医生均穿短袖洗手衣，佩戴绑带式口罩",
+          "手术室口罩统一为绑带式（系带绕到脑后），不是挂耳式"
+        ],
+        "must_not": [
+          "无菌手术衣"
+        ],
+        "template": "or_entry_check",
+        "scene_state": "ready"
+      },
+      "questions": [
+        {
+          "number": 5,
+          "text": "术前核对（三方核查）包括哪些内容？",
+          "target_dir": "2-术中/1-入室与三方核查/q05-三方核查内容",
+          "shot": {
+            "style": "intraop_or",
+            "location": "or_standard",
+            "camera": "or_wide_door",
+            "action": "三方人员手持核查表，逐一核对患者身份、手术方式、部位和知情同意。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_awake",
+                "action": "平卧，配合回答"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "chart",
+                "action": "记录核查结果"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "chart",
+                "action": "确认手术部位和方式"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "standing",
+                "action": "手持核查表，核对患者信息"
+              }
+            ],
+            "items": [
+              "anesthesia_machine",
+              "consent_form",
+              "patient_monitor"
+            ],
+            "must_show": [
+              "外科医生和麻醉医生均穿短袖洗手衣，佩戴绑带式口罩",
+              "手术室口罩统一为绑带式（系带绕到脑后），不是挂耳式"
+            ],
+            "must_not": [
+              "无菌手术衣"
+            ],
+            "template": "or_entry_check",
+            "scene_state": "ready"
+          },
+          "context": ""
+        },
+        {
+          "number": 6,
+          "text": "该患者的监护项目如何选择？",
+          "target_dir": "2-术中/1-入室与三方核查/q06-监护项目选择",
+          "shot": {
+            "style": "intraop_or",
+            "location": "or_standard",
+            "camera": "or_head_side",
+            "action": "麻醉医生和护士为患者连接心电、血压、血氧监护，并准备有创动脉测压。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_monitored",
+                "action": "平卧，配合操作"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "连接监护仪，准备动脉置管"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "standing",
+                "action": "协助贴电极片、绑袖带"
+              }
+            ],
+            "items": [
+              "patient_monitor",
+              "ecg_electrodes",
+              "nibp_cuff",
+              "spo2_probe",
+              "art_line_kit"
+            ],
+            "must_show": [
+              "区分无创血压袖带和有创动脉测压管路"
+            ],
+            "must_not": [
+              "监护屏上出现可读数字"
+            ],
+            "template": "or_monitoring",
+            "scene_state": "ready"
+          },
+          "context": ""
+        }
+      ]
+    },
+    {
+      "key": "n4",
+      "phase": "术中",
+      "name": "麻醉诱导",
+      "scene_key": "intubation",
+      "target_dir": "2-术中/2-麻醉诱导",
+      "description": "手术室。麻醉医生经静脉推注诱导药物，气管插管成功后接麻醉机机械通气，护士在旁协助。",
+      "shot": {
+        "style": "intraop_or",
+        "location": "or_standard",
+        "camera": "or_head_side",
+        "action": "麻醉医生经静脉推注诱导药，患者意识消失后，用可视喉镜行气管插管，护士在旁协助。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "or_induction"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "operating",
+            "action": "在患者头侧左手持可视喉镜、右手送入气管导管"
+          },
+          {
+            "role": "circulating_nurse",
+            "pose": "standing",
+            "action": "在旁递送导管"
+          }
+        ],
+        "items": [
+          "video_laryngoscope",
+          "ett"
+        ],
+        "must_show": [
+          "可视喉镜屏幕朝向操作者",
+          "气管导管呈自然弧度"
+        ],
+        "must_not": [],
+        "template": "intubation",
+        "scene_state": "ready"
+      },
+      "questions": [
+        {
+          "number": 7,
+          "text": "该患者麻醉诱导及维持用药如何选择？",
+          "target_dir": "2-术中/2-麻醉诱导/q07-诱导维持用药",
+          "shot": {
+            "style": "intraop_or",
+            "location": "or_standard",
+            "camera": "or_head_side",
+            "action": "麻醉医生推注丙泊酚等诱导药，插管成功后准备维持用药。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_induction",
+                "action": "已麻醉，平卧"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "推注诱导药，行气管插管"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "standing",
+                "action": "协助给药和准备维持泵"
+              }
+            ],
+            "items": [
+              "video_laryngoscope",
+              "ett",
+              "syringe_propofol"
+            ],
+            "must_show": [
+              "可视喉镜屏幕朝向操作者",
+              "气管导管呈自然弧度"
+            ],
+            "must_not": [],
+            "template": "intubation",
+            "scene_state": "ready"
+          },
+          "context": ""
+        }
+      ]
+    },
+    {
+      "key": "n5",
+      "phase": "术中",
+      "name": "手术开始",
+      "scene_key": "surgery_ongoing",
+      "target_dir": "2-术中/3-手术开始",
+      "description": "手术室：麻醉维持阶段。开腹见腹腔粘连严重；行胆总管切开取石、左右肝管取石并反复冲水取石。此阶段循环尚平稳。",
+      "shot": {
+        "style": "intraop_or",
+        "location": "or_standard",
+        "camera": "or_wide",
+        "action": "手术进行中，外科医生在右上腹术野操作，麻醉医生在头侧监测循环，护士传递器械。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "or_draped"
+          },
+          {
+            "role": "surgeon_main",
+            "pose": "operating",
+            "action": "在术野主刀操作"
+          },
+          {
+            "role": "surgeon_assist",
+            "pose": "operating",
+            "action": "协助暴露术野"
+          },
+          {
+            "role": "scrub_nurse",
+            "pose": "operating",
+            "action": "在器械台旁传递器械"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "seated",
+            "action": "在床头麻醉区观察监护"
+          }
+        ],
+        "items": [
+          "anesthesia_machine",
+          "patient_monitor"
+        ],
+        "must_show": [
+          "无菌台上人员穿长袖手术衣",
+          "拿记录单的护士站在台下，与无菌区保持距离",
+          "手部入镜时无菌手套与长袖手术衣袖口衔接"
+        ],
+        "must_not": [
+          "台上人员露出手腕或穿短袖"
+        ],
+        "template": "surgery_ongoing",
+        "scene_state": "in_surgery"
+      },
+      "questions": []
+    },
+    {
+      "key": "n6",
+      "phase": "术中",
+      "name": "第一次低血压",
+      "scene_key": "bleeding_hypotension",
+      "target_dir": "2-术中/4-第一次低血压",
+      "description": "手术进行中，右半肝离断阶段。监护显示血压进行性下降、心率增快；评估出血量约2300ml。",
+      "shot": {
+        "style": "intraop_crisis",
+        "location": "or_standard",
+        "camera": "or_head_high",
+        "action": "右半肝离断时术野渗血，吸引瓶内血性液增多，麻醉医生紧急处理低血压。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "or_draped"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "operating",
+            "action": "在麻醉机旁紧急调整用药"
+          },
+          {
+            "role": "surgeon_main",
+            "pose": "operating",
+            "action": "在术野压迫止血"
+          }
+        ],
+        "items": [
+          "suction_canister_blood",
+          "gauze_bloody_pile",
+          "patient_monitor",
+          "syringe_pump"
+        ],
+        "must_show": [
+          "吸引瓶血性液面与出血程度一致"
+        ],
+        "must_not": [
+          "红色报警滤镜"
+        ],
+        "template": "bleeding_hypotension",
+        "scene_state": "in_surgery"
+      },
+      "questions": [
+        {
+          "number": 8,
+          "text": "该患者目前的诊断与处理？术中低血压的常见原因？",
+          "target_dir": "2-术中/4-第一次低血压/q08-低血压诊断处理",
+          "shot": {
+            "style": "intraop_crisis",
+            "location": "or_standard",
+            "camera": "or_head_high",
+            "action": "麻醉医生查看监护仪和吸引瓶，判断失血性休克并加快输血输液。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "查看监护和吸引瓶，下达输血输液医嘱"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "operating",
+                "action": "术中止血，报告出血量"
+              }
+            ],
+            "items": [
+              "suction_canister_blood",
+              "gauze_bloody_pile",
+              "patient_monitor",
+              "syringe_pump"
+            ],
+            "must_show": [
+              "吸引瓶血性液面与出血程度一致"
+            ],
+            "must_not": [
+              "红色报警滤镜"
+            ],
+            "template": "bleeding_hypotension",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        },
+        {
+          "number": 9,
+          "text": "血管活性药物如何选择？各自优缺点？",
+          "target_dir": "2-术中/4-第一次低血压/q09-血管活性药选择",
+          "shot": {
+            "style": "intraop_crisis",
+            "location": "or_standard",
+            "camera": "or_head_high",
+            "action": "麻醉医生从药车取血管活性药物，准备泵注并权衡各药优缺点。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "准备血管活性药，思考药物选择"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "operating",
+                "action": "继续手术止血"
+              }
+            ],
+            "items": [
+              "suction_canister_blood",
+              "gauze_bloody_pile",
+              "patient_monitor",
+              "syringe_pump",
+              "vials_ampoules"
+            ],
+            "must_show": [
+              "吸引瓶血性液面与出血程度一致"
+            ],
+            "must_not": [
+              "红色报警滤镜"
+            ],
+            "template": "bleeding_hypotension",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        },
+        {
+          "number": 10,
+          "text": "如何判读这份血气分析？",
+          "target_dir": "2-术中/4-第一次低血压/q10-血气分析判读",
+          "shot": {
+            "style": "intraop_or",
+            "location": "or_standard",
+            "camera": "or_head_side",
+            "action": "麻醉医生抽取动脉血气，手持血气针查看结果并分析。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "抽取血气并判读结果"
+              }
+            ],
+            "items": [
+              "art_line_kit",
+              "ultrasound_machine",
+              "blood_gas_syringe"
+            ],
+            "must_show": [
+              "置管部位和侧别与病历记录一致"
+            ],
+            "must_not": [],
+            "template": "lines_bloodgas",
+            "scene_state": "ready"
+          },
+          "context": ""
+        }
+      ]
+    },
+    {
+      "key": "n7",
+      "phase": "术中",
+      "name": "第二次低血压",
+      "scene_key": "bleeding_hypotension",
+      "target_dir": "2-术中/5-第二次低血压",
+      "description": "手术约6小时，右半肝已切除、胆肠吻合过半。肝创面弥漫渗血，外科多种止血方法无效；血压持续低、心率快，反复出现室上速与室速，循环难以维持。",
+      "shot": {
+        "style": "intraop_crisis",
+        "location": "or_standard",
+        "camera": "or_head_high",
+        "action": "肝创面弥漫渗血，血压持续低，麻醉医生抢救，外科医生尝试止血。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "or_draped"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "operating",
+            "action": "在麻醉机旁紧急调整用药"
+          },
+          {
+            "role": "surgeon_main",
+            "pose": "operating",
+            "action": "在术野压迫止血"
+          }
+        ],
+        "items": [
+          "suction_canister_blood",
+          "gauze_bloody_pile",
+          "patient_monitor",
+          "syringe_pump"
+        ],
+        "must_show": [
+          "吸引瓶血性液面与出血程度一致"
+        ],
+        "must_not": [
+          "红色报警滤镜"
+        ],
+        "template": "bleeding_hypotension",
+        "scene_state": "in_surgery"
+      },
+      "questions": [
+        {
+          "number": 11,
+          "text": "该患者目前的诊断与处理？",
+          "target_dir": "2-术中/5-第二次低血压/q11-第二次低血压处理",
+          "shot": {
+            "style": "intraop_crisis",
+            "location": "or_standard",
+            "camera": "or_head_high",
+            "action": "麻醉医生快速输血输液，使用血管活性药，外科医生填塞压迫止血。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "快速输血输液，推注血管活性药"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "operating",
+                "action": "填塞纱布压迫止血"
+              }
+            ],
+            "items": [
+              "suction_canister_blood",
+              "gauze_bloody_pile",
+              "patient_monitor",
+              "syringe_pump"
+            ],
+            "must_show": [
+              "吸引瓶血性液面与出血程度一致"
+            ],
+            "must_not": [
+              "红色报警滤镜"
+            ],
+            "template": "bleeding_hypotension",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        },
+        {
+          "number": 12,
+          "text": "输血的原则是什么？",
+          "target_dir": "2-术中/5-第二次低血压/q12-输血原则",
+          "shot": {
+            "style": "intraop_or",
+            "location": "or_standard",
+            "camera": "or_head_side",
+            "action": "麻醉医生核对输血单和血袋，按原则开始输血。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "chart",
+                "action": "核对输血单和血袋，开始输血"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "chart",
+                "action": "协助核对和悬挂血袋"
+              }
+            ],
+            "items": [
+              "blood_bag",
+              "transfusion_form",
+              "blood_warmer",
+              "iv_stand",
+              "plasma_bag"
+            ],
+            "must_show": [
+              "血液成分与输血记录一致"
+            ],
+            "must_not": [],
+            "template": "transfusion",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        },
+        {
+          "number": 13,
+          "text": "心律失常如何处理？",
+          "target_dir": "2-术中/5-第二次低血压/q13-心律失常处理",
+          "shot": {
+            "style": "intraop_crisis",
+            "location": "or_standard",
+            "camera": "or_head_high",
+            "action": "监护仪显示室上速和室速，麻醉医生准备抗心律失常药物和除颤仪。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "查看心电图，准备抗心律失常药和除颤"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "operating",
+                "action": "暂停操作，关注循环"
+              }
+            ],
+            "items": [
+              "suction_canister_blood",
+              "gauze_bloody_pile",
+              "patient_monitor",
+              "syringe_pump",
+              "defibrillator",
+              "vials_ampoules"
+            ],
+            "must_show": [
+              "吸引瓶血性液面与出血程度一致"
+            ],
+            "must_not": [
+              "红色报警滤镜"
+            ],
+            "template": "bleeding_hypotension",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        },
+        {
+          "number": 14,
+          "text": "高钾血症如何处理？",
+          "target_dir": "2-术中/5-第二次低血压/q14-高钾血症处理",
+          "shot": {
+            "style": "intraop_crisis",
+            "location": "or_standard",
+            "camera": "or_head_high",
+            "action": "麻醉医生根据血气结果，准备葡萄糖酸钙和胰岛素等处理高钾。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "operating",
+                "action": "查看血气钾值，准备降钾药物"
+              },
+              {
+                "role": "surgeon_main",
+                "pose": "operating",
+                "action": "继续止血"
+              }
+            ],
+            "items": [
+              "suction_canister_blood",
+              "gauze_bloody_pile",
+              "patient_monitor",
+              "syringe_pump",
+              "glucose_bag",
+              "vials_ampoules"
+            ],
+            "must_show": [
+              "吸引瓶血性液面与出血程度一致"
+            ],
+            "must_not": [
+              "红色报警滤镜"
+            ],
+            "template": "bleeding_hypotension",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        },
+        {
+          "number": 15,
+          "text": "自体血回输的适应证与禁忌证？",
+          "target_dir": "2-术中/5-第二次低血压/q15-自体血回输",
+          "shot": {
+            "style": "intraop_or",
+            "location": "or_standard",
+            "camera": "or_head_side",
+            "action": "麻醉医生和护士连接自体血回收机，准备回输回收血。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "or_draped",
+                "action": "平卧，已插管"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "chart",
+                "action": "检查自体血回收机，准备回输"
+              },
+              {
+                "role": "circulating_nurse",
+                "pose": "chart",
+                "action": "协助连接回收管路"
+              }
+            ],
+            "items": [
+              "blood_bag",
+              "transfusion_form",
+              "blood_warmer",
+              "iv_stand",
+              "cell_saver"
+            ],
+            "must_show": [
+              "血液成分与输血记录一致"
+            ],
+            "must_not": [],
+            "template": "transfusion",
+            "scene_state": "in_surgery"
+          },
+          "context": ""
+        }
+      ]
+    },
+    {
+      "key": "n8",
+      "phase": "术后",
+      "name": "术后随访与复盘",
+      "scene_key": "icu_handover",
+      "target_dir": "3-术后/1-术后随访与复盘",
+      "description": "ICU床旁。患者带气管导管，去甲肾上腺素泵入维持血压，腹腔留置填塞纱条与引流管。",
+      "shot": {
+        "style": "postop_icu",
+        "location": "icu_bed",
+        "camera": "icu_bedside",
+        "action": "ICU床旁，麻醉医生与ICU医生交接，患者带气管导管接呼吸机，去甲肾上腺素泵入。",
+        "cast": [
+          {
+            "role": "patient",
+            "pose": "icu_intubated"
+          },
+          {
+            "role": "anesthesiologist",
+            "pose": "talking",
+            "action": "向 ICU 医生交接术中情况"
+          },
+          {
+            "role": "icu_doctor",
+            "pose": "talking",
+            "action": "听取交接"
+          },
+          {
+            "role": "icu_nurse",
+            "pose": "chart",
+            "action": "调整输液泵并记录"
+          }
+        ],
+        "items": [
+          "icu_ventilator",
+          "patient_monitor",
+          "infusion_pump"
+        ],
+        "must_show": [
+          "床旁显示当前已连接的监护项目"
+        ],
+        "must_not": [],
+        "template": "icu_handover"
+      },
+      "questions": [
+        {
+          "number": 16,
+          "text": "该患者的诊断与处理是否正确、合理？（复盘）",
+          "target_dir": "3-术后/1-术后随访与复盘/q16-术后复盘",
+          "shot": {
+            "style": "postop_icu",
+            "location": "icu_bed",
+            "camera": "icu_bedside",
+            "action": "麻醉医生与ICU医生在床旁回顾诊疗过程，讨论诊断与处理的合理性。",
+            "cast": [
+              {
+                "role": "patient",
+                "pose": "icu_intubated",
+                "action": "带气管导管，接呼吸机"
+              },
+              {
+                "role": "anesthesiologist",
+                "pose": "talking",
+                "action": "与ICU医生复盘诊疗过程"
+              },
+              {
+                "role": "icu_doctor",
+                "pose": "talking",
+                "action": "查看患者和记录，参与讨论"
+              },
+              {
+                "role": "icu_nurse",
+                "pose": "chart",
+                "action": "调整输液泵，记录生命体征"
+              }
+            ],
+            "items": [
+              "icu_ventilator",
+              "patient_monitor",
+              "infusion_pump"
+            ],
+            "must_show": [
+              "床旁显示当前已连接的监护项目"
+            ],
+            "must_not": [],
+            "template": "icu_handover"
+          },
+          "context": ""
+        }
+      ]
+    }
+  ]
+}

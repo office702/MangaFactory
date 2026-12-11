@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
@@ -10,13 +11,33 @@ from .images import open_image, to_bytes
 log = logging.getLogger("studio")
 
 
+_SESSION = None
+_LOCK = threading.Lock()  # generation runs on several threads; load the model once and run one cut at a time
+
+
+def _rembg_session():
+    """One cached model session. The model is pinned: rembg's own default (bria-rmbg) is 1 GB and non-commercial."""
+    global _SESSION
+    if _SESSION is None:
+        from django.conf import settings
+        from rembg import new_session
+
+        _SESSION = new_session(getattr(settings, "REMBG_MODEL", "isnet-general-use"))
+    return _SESSION
+
+
 def _rembg(data: bytes) -> bytes | None:
+    from django.conf import settings
+
+    if getattr(settings, "TESTING", False):  # tests use flat mock pictures; keep them off the 170 MB model
+        return None
     try:
         from rembg import remove  # optional dependency: uv sync --extra matting
     except ImportError:
         return None
     try:
-        return remove(data)
+        with _LOCK:
+            return remove(data, session=_rembg_session())
     except Exception:  # model download / runtime failure -> fall back
         log.exception("rembg failed, falling back to flat-background keying")
         return None

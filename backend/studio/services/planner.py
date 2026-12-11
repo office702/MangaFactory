@@ -74,6 +74,17 @@ def cast_code(case, entry: dict) -> tuple[str, str]:
     return code, "" if code else "uncast"
 
 
+def resolve_first(code: str, pose: str, case):
+    """`pose` may list fallbacks, best first: "coat_talking|talking" = white coat if this actor has it, else scrubs."""
+    choices = [p for p in (pose or "").split("|") if p] or [""]
+    res = None
+    for p in choices:
+        res = resolve(code, p, case)
+        if res.asset is None or res.exact_variant:
+            return res
+    return res  # none of the poses exists yet: the base asset stands in
+
+
 def match_assets(shot: NodeShot, spec: dict, max_refs: int = 8) -> list[dict]:
     """Reference plan: scene, characters, items — numbered in that order for the prompt."""
     case = shot.case
@@ -89,7 +100,7 @@ def match_assets(shot: NodeShot, spec: dict, max_refs: int = 8) -> list[dict]:
     for role_kind, entry in wanted:
         code, problem = cast_code(case, entry) if role_kind == "character" else (entry["code"], "")
         hands_only = entry.get("visible") == "hands_only"
-        res = resolve(code, entry.get("pose", ""), case) if code else None
+        res = resolve_first(code, entry.get("pose", ""), case) if code else None
         a = res.asset if res else None
         if problem:
             status = "uncast"
@@ -103,7 +114,7 @@ def match_assets(shot: NodeShot, spec: dict, max_refs: int = 8) -> list[dict]:
             "role": role_kind,
             "cast_role": entry.get("role", ""),
             "code": code,
-            "variant": entry.get("pose", ""),
+            "variant": res.variant if res else entry.get("pose", ""),
             "asset_id": a.id if a else None,
             "asset_name": a.name if a else "",
             "asset_scope": a.scope if a else "",

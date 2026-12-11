@@ -2,7 +2,7 @@
   <modal-shell
     :open="open"
     title="导入病例"
-    width="640px"
+    width="880px"
     @close="$emit('close')"
   >
     <div class="tab-switch">
@@ -18,6 +18,81 @@
       >
         从 healthcaregame 导入
       </button>
+      <button
+        :class="{ active: mode === 'intake' }"
+        @click="mode = 'intake'"
+      >
+        病历 + 考题（AI 规划）
+      </button>
+    </div>
+
+    <div
+      v-if="mode === 'intake'"
+      class="mt-4 flex flex-col gap-3"
+    >
+      <p class="form-hint">
+        粘贴后端给的手术病历与考题（JSON，格式见 docs/病历接入格式.md；范例 cases/lmx-liver/intake-sample.json）。
+        DeepSeek 为每道题选通用场景模板并写一句画面动作；人物、器械只用素材库里有的。请先检查规划结果，再导入。
+        病历必须已脱敏（不含患者姓名、住院号等）。
+      </p>
+      <textarea
+        v-model="intakeText"
+        class="textarea textarea-bordered font-mono text-xs"
+        rows="8"
+        placeholder="{ &quot;schema&quot;: &quot;manga-factory/surgery-intake@0&quot;, &quot;case_code&quot;: ..., &quot;patient&quot;: {...}, &quot;staff&quot;: {&quot;anesthesiologist&quot;: &quot;高飞&quot;}, &quot;nodes&quot;: [...] }"
+        @input="planned = null"
+      />
+      <label class="label cursor-pointer justify-start gap-2">
+        <input
+          v-model="useLlm"
+          type="checkbox"
+          class="checkbox checkbox-sm"
+          @change="planned = null"
+        >
+        <span class="label-text">用 DeepSeek 规划（不勾选则按关键词匹配模板）</span>
+      </label>
+      <div
+        v-if="planned"
+        class="plan-report"
+      >
+        <p class="text-sm">
+          规划方式：<b>{{ planned.report.planner }}</b>；患者：<b>{{ planned.report.patient.pool }}</b>
+          <span
+            v-if="!planned.report.patient.locked"
+            class="text-warning"
+          >（患者库形象未定稿）</span>；
+          麻醉医生：<b>{{ planned.card.casting.anesthesiologist }}</b>
+        </p>
+        <p
+          v-for="(n, i) in [...planned.report.casting_notes, ...planned.report.missing, ...planned.report.dropped]"
+          :key="'n' + i"
+          class="text-xs text-warning"
+        >
+          ⚠ {{ n }}
+        </p>
+        <table class="table table-xs">
+          <thead>
+            <tr>
+              <th>题</th><th>场景模板</th><th>画面动作</th><th>理由</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="s in planned.report.shots"
+              :key="s.node + '-' + s.number"
+            >
+              <td>{{ s.number }}</td>
+              <td class="whitespace-nowrap">
+                {{ s.template_name }}
+              </td>
+              <td>{{ s.action }}</td>
+              <td class="muted">
+                {{ s.reason }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div
@@ -44,7 +119,7 @@
     </div>
 
     <div
-      v-else
+      v-else-if="mode === 'game'"
       class="mt-4 flex flex-col gap-3"
     >
       <p class="form-hint">
@@ -92,7 +167,7 @@
         :disabled="busy"
         @click="submit"
       >
-        {{ busy ? '导入中...' : '导入' }}
+        {{ submitLabel }}
       </button>
     </div>
   </modal-shell>
@@ -108,10 +183,17 @@ export default {
   components: { ModalShell },
   props: { open: { type: Boolean, default: false } },
   data() {
-    return { mode: 'card', gameImages: true, code: 'lmx-liver', topic: null, dir: '', busy: false };
+    return {
+      mode: 'card', gameImages: true, code: 'lmx-liver', topic: null, dir: '', busy: false,
+      intakeText: '', useLlm: true, planned: null,
+    };
   },
   computed: {
     ...mapState('studio', ['topicTypes']),
+    submitLabel() {
+      if (this.mode === 'intake' && !this.planned) return this.busy ? '规划中...' : '生成规划';
+      return this.busy ? '导入中...' : '导入';
+    },
   },
   watch: {
     topicTypes: {
@@ -126,7 +208,22 @@ export default {
       this.busy = true;
       try {
         let r;
-        if (this.mode === 'card') {
+        if (this.mode === 'intake') {
+          if (!this.planned) {
+            let intake;
+            try {
+              intake = JSON.parse(this.intakeText);
+            } catch (e) {
+              this.$message.warning('病历不是合法的 JSON');
+              return;
+            }
+            this.planned = await api.planIntake(intake, this.useLlm);
+            return;
+          }
+          r = await api.importCardJson(this.planned.card);
+          this.planned = null;
+          this.$message.success('已按规划导入病例');
+        } else if (this.mode === 'card') {
           const f = this.$refs.file && this.$refs.file.files[0];
           if (!f) {
             this.$message.warning('请选择病例卡 JSON 文件');
@@ -150,3 +247,13 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.plan-report {
+  max-height: 46vh;
+  overflow: auto;
+  border: 1px solid var(--color-base-300, #ddd);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+</style>
